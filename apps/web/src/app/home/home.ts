@@ -6,12 +6,12 @@ import { RouterLink } from '@angular/router';
 import { moduleManifests } from '../module-manifests';
 
 @Component({
-  selector: 'ops-home',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule],
-  templateUrl: './home.html',
-  styleUrl: './home.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'ops-home',
+    imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule],
+    templateUrl: './home.html',
+    styleUrl: './home.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
-  protected readonly modules = moduleManifests;
+    protected readonly modules = moduleManifests;
 }

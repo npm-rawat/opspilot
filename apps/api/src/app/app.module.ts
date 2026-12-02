@@ -4,7 +4,7 @@ import { TriageApiModule } from '@opspilot/triage/api';
 import { HealthController } from './health/health.controller';
 
 @Module({
-  imports: [SharedApiCoreModule, TriageApiModule],
-  controllers: [HealthController],
+    imports: [SharedApiCoreModule, TriageApiModule],
+    controllers: [HealthController],
 })
 export class AppModule {}

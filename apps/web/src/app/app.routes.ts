@@ -4,7 +4,7 @@ import { Home } from './home/home';
 import { moduleManifests } from './module-manifests';
 
 export const appRoutes: Route[] = [
-  { path: '', title: 'OpsPilot', component: Home },
-  ...manifestRoutes(moduleManifests),
-  { path: '**', redirectTo: '' },
+    { path: '', title: 'OpsPilot', component: Home },
+    ...manifestRoutes(moduleManifests),
+    { path: '**', redirectTo: '' },
 ];

@@ -9,14 +9,14 @@ The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ```mermaid
 flowchart LR
-  W[apps/web<br/>Angular shell] -- HTTP --> A[apps/api<br/>NestJS]
-  W --> TW[libs/triage/web]
-  A --> TA[libs/triage/api]
-  TW --> TC[libs/triage/contracts]
-  TA --> TC
-  W --> UI[libs/shared/ui]
-  A --> CORE[libs/shared/api-core]
-  A --> SC[libs/shared/contracts]
+    W[apps/web<br/>Angular shell] -- HTTP --> A[apps/api<br/>NestJS]
+    W --> TW[libs/triage/web]
+    A --> TA[libs/triage/api]
+    TW --> TC[libs/triage/contracts]
+    TA --> TC
+    W --> UI[libs/shared/ui]
+    A --> CORE[libs/shared/api-core]
+    A --> SC[libs/shared/contracts]
 ```
 
 `libs/shared/llm` and `libs/shared/db` are empty skeletons. Postgres runs through Compose but

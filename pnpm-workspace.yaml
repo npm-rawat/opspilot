@@ -2,8 +2,8 @@
 
 # Which dependencies may run install scripts.
 allowBuilds:
-  '@parcel/watcher': true
-  nx: true
-  esbuild: false
-  lmdb: false
-  msgpackr-extract: false
+    '@parcel/watcher': true
+    nx: true
+    esbuild: false
+    lmdb: false
+    msgpackr-extract: false

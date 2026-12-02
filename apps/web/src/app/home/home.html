@@ -1,19 +1,19 @@
 <h1>OpsPilot</h1>
 <p>A modular AI operations platform. Each AI feature is a module.</p>
 <p class="notice" role="note">
-  <mat-icon aria-hidden="true">info</mat-icon>
-  Demo with synthetic data. Do not enter real data.
+    <mat-icon aria-hidden="true">info</mat-icon>
+    Demo with synthetic data. Do not enter real data.
 </p>
 <div class="modules">
-  @for (module of modules; track module.id) {
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-icon mat-card-avatar aria-hidden="true">{{ module.icon }}</mat-icon>
-      <mat-card-title>{{ module.title }}</mat-card-title>
-    </mat-card-header>
-    <mat-card-actions>
-      <a matButton [routerLink]="['/', module.id]">Open</a>
-    </mat-card-actions>
-  </mat-card>
-  }
+    @for (module of modules; track module.id) {
+    <mat-card appearance="outlined">
+        <mat-card-header>
+            <mat-icon mat-card-avatar aria-hidden="true">{{ module.icon }}</mat-icon>
+            <mat-card-title>{{ module.title }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-actions>
+            <a matButton [routerLink]="['/', module.id]">Open</a>
+        </mat-card-actions>
+    </mat-card>
+    }
 </div>

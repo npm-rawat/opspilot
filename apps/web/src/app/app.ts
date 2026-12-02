@@ -13,27 +13,27 @@ import { moduleManifests } from './module-manifests';
 const NARROW = '(max-width: 767.98px)';
 
 @Component({
-  selector: 'ops-root',
-  imports: [
-    RouterLink,
-    RouterLinkActive,
-    RouterOutlet,
-    MatButtonModule,
-    MatIconModule,
-    MatListModule,
-    MatSidenavModule,
-    MatToolbarModule,
-  ],
-  templateUrl: './app.html',
-  styleUrl: './app.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'ops-root',
+    imports: [
+        RouterLink,
+        RouterLinkActive,
+        RouterOutlet,
+        MatButtonModule,
+        MatIconModule,
+        MatListModule,
+        MatSidenavModule,
+        MatToolbarModule,
+    ],
+    templateUrl: './app.html',
+    styleUrl: './app.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  private readonly breakpoints = inject(BreakpointObserver);
+    private readonly breakpoints = inject(BreakpointObserver);
 
-  protected readonly modules = moduleManifests;
-  protected readonly isNarrow = toSignal(
-    this.breakpoints.observe(NARROW).pipe(map((state) => state.matches)),
-    { initialValue: this.breakpoints.isMatched(NARROW) },
-  );
+    protected readonly modules = moduleManifests;
+    protected readonly isNarrow = toSignal(
+        this.breakpoints.observe(NARROW).pipe(map((state) => state.matches)),
+        { initialValue: this.breakpoints.isMatched(NARROW) },
+    );
 }

@@ -1,29 +1,29 @@
 {
-  "compileOnSave": false,
-  "compilerOptions": {
-    "rootDir": ".",
-    "sourceMap": true,
-    "declaration": false,
-    "moduleResolution": "bundler",
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
-    "importHelpers": true,
-    "target": "es2022",
-    "module": "esnext",
-    "lib": ["es2022", "dom"],
-    "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
-    "strict": true,
-    "paths": {
-      "@opspilot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
-      "@opspilot/triage/contracts": ["./libs/triage/contracts/src/index.ts"],
-      "@opspilot/shared/llm": ["./libs/shared/llm/src/index.ts"],
-      "@opspilot/shared/db": ["./libs/shared/db/src/index.ts"],
-      "@opspilot/shared/api-core": ["./libs/shared/api-core/src/index.ts"],
-      "@opspilot/triage/api": ["./libs/triage/api/src/index.ts"],
-      "@opspilot/shared/ui": ["./libs/shared/ui/src/index.ts"],
-      "@opspilot/triage/web": ["./libs/triage/web/src/index.ts"]
-    }
-  },
-  "exclude": ["node_modules", "tmp"]
+    "compileOnSave": false,
+    "compilerOptions": {
+        "rootDir": ".",
+        "sourceMap": true,
+        "declaration": false,
+        "moduleResolution": "bundler",
+        "emitDecoratorMetadata": true,
+        "experimentalDecorators": true,
+        "importHelpers": true,
+        "target": "es2022",
+        "module": "esnext",
+        "lib": ["es2022", "dom"],
+        "skipLibCheck": true,
+        "skipDefaultLibCheck": true,
+        "strict": true,
+        "paths": {
+            "@opspilot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
+            "@opspilot/triage/contracts": ["./libs/triage/contracts/src/index.ts"],
+            "@opspilot/shared/llm": ["./libs/shared/llm/src/index.ts"],
+            "@opspilot/shared/db": ["./libs/shared/db/src/index.ts"],
+            "@opspilot/shared/api-core": ["./libs/shared/api-core/src/index.ts"],
+            "@opspilot/triage/api": ["./libs/triage/api/src/index.ts"],
+            "@opspilot/shared/ui": ["./libs/shared/ui/src/index.ts"],
+            "@opspilot/triage/web": ["./libs/triage/web/src/index.ts"]
+        }
+    },
+    "exclude": ["node_modules", "tmp"]
 }

@@ -1,46 +1,44 @@
 <mat-toolbar class="toolbar">
-  @if (isNarrow()) {
-  <button
-    matIconButton
-    type="button"
-    aria-label="Toggle navigation"
-    (click)="nav.toggle()"
-  >
-    <mat-icon>menu</mat-icon>
-  </button>
-  }
-  <a class="brand" routerLink="/">OpsPilot</a>
+    @if (isNarrow()) {
+    <button
+        matIconButton
+        type="button"
+        aria-label="Toggle navigation"
+        (click)="nav.toggle()"
+    >
+        <mat-icon>menu</mat-icon>
+    </button>
+    }
+    <a class="brand" routerLink="/">OpsPilot</a>
 </mat-toolbar>
 
 <mat-sidenav-container class="container">
-  <mat-sidenav
-    #nav
-    class="sidenav"
-    [mode]="isNarrow() ? 'over' : 'side'"
-    [opened]="!isNarrow()"
-  >
-    <mat-nav-list aria-label="Modules">
-      @for (module of modules; track module.id) {
-      <a
-        mat-list-item
-        routerLinkActive
-        #active="routerLinkActive"
-        [activated]="active.isActive"
-        [routerLink]="['/', module.id]"
-        (click)="isNarrow() && nav.close()"
-      >
-        <mat-icon matListItemIcon aria-hidden="true"
-          >{{ module.icon }}</mat-icon
-        >
-        <span matListItemTitle>{{ module.title }}</span>
-      </a>
-      }
-    </mat-nav-list>
-  </mat-sidenav>
+    <mat-sidenav
+        #nav
+        class="sidenav"
+        [mode]="isNarrow() ? 'over' : 'side'"
+        [opened]="!isNarrow()"
+    >
+        <mat-nav-list aria-label="Modules">
+            @for (module of modules; track module.id) {
+            <a
+                mat-list-item
+                routerLinkActive
+                #active="routerLinkActive"
+                [activated]="active.isActive"
+                [routerLink]="['/', module.id]"
+                (click)="isNarrow() && nav.close()"
+            >
+                <mat-icon matListItemIcon aria-hidden="true">{{ module.icon }}</mat-icon>
+                <span matListItemTitle>{{ module.title }}</span>
+            </a>
+            }
+        </mat-nav-list>
+    </mat-sidenav>
 
-  <mat-sidenav-content>
-    <main class="content">
-      <router-outlet />
-    </main>
-  </mat-sidenav-content>
+    <mat-sidenav-content>
+        <main class="content">
+            <router-outlet />
+        </main>
+    </mat-sidenav-content>
 </mat-sidenav-container>

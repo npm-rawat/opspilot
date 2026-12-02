@@ -1,10 +1,10 @@
 {
-  "name": "triage-web",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/triage/web/src",
-  "prefix": "ops",
-  "projectType": "library",
-  "tags": ["scope:triage", "type:web", "platform:web"],
-  "// targets": "to see all targets run: nx show project triage-web --web",
-  "targets": {}
+    "name": "triage-web",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/triage/web/src",
+    "prefix": "ops",
+    "projectType": "library",
+    "tags": ["scope:triage", "type:web", "platform:web"],
+    "// targets": "to see all targets run: nx show project triage-web --web",
+    "targets": {}
 }

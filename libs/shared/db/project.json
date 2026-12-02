@@ -1,18 +1,18 @@
 {
-  "name": "shared-db",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/shared/db/src",
-  "projectType": "library",
-  "tags": ["scope:shared", "type:shared", "platform:server"],
-  "targets": {
-    "test": {
-      "options": {
-        "passWithNoTests": true,
-        "env": {
-          "...": true,
-          "NODE_OPTIONS": "--experimental-vm-modules"
+    "name": "shared-db",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/shared/db/src",
+    "projectType": "library",
+    "tags": ["scope:shared", "type:shared", "platform:server"],
+    "targets": {
+        "test": {
+            "options": {
+                "passWithNoTests": true,
+                "env": {
+                    "...": true,
+                    "NODE_OPTIONS": "--experimental-vm-modules"
+                }
+            }
         }
-      }
     }
-  }
 }
