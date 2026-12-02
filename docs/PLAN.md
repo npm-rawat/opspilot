@@ -1,6 +1,6 @@
 # OpsPilot: Project Plan
 
-Status: **Draft, awaiting approval** · Written December 2026
+Status: **Approved** · Written December 2026
 
 One expandable AI platform. Each AI feature is a module.
 
