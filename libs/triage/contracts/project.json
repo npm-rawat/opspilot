@@ -1,0 +1,9 @@
+{
+  "name": "triage-contracts",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/triage/contracts/src",
+  "projectType": "library",
+  "tags": ["scope:triage", "type:contracts", "platform:neutral"],
+  "// targets": "to see all targets run: nx show project triage-contracts --web",
+  "targets": {}
+}

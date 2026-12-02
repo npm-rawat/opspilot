@@ -1,0 +1,30 @@
+# dependencies and build output
+node_modules/
+dist/
+tmp/
+out-tsc/
+coverage/
+
+# caches
+.nx/cache
+.nx/workspace-data
+.angular/
+
+# secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# logs, editors, OS
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+.angular
+
+__screenshots__/
+vitest.config.*.timestamp*
+.vitest

@@ -1,0 +1,9 @@
+# Integrated Nx repo with a single root package.json; this file holds pnpm settings.
+
+# Which dependencies may run install scripts.
+allowBuilds:
+  '@parcel/watcher': true
+  nx: true
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

@@ -1,0 +1,17 @@
+{
+  "name": "shared-api-core",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/api-core/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:shared", "platform:server"],
+  "targets": {
+    "test": {
+      "options": {
+        "env": {
+          "...": true,
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
+    }
+  }
+}
