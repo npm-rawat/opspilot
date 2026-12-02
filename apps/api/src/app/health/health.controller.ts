@@ -1,6 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '@opspilot/shared/api-core';
 import type { HealthResponse } from '@opspilot/shared/contracts';
 
+@Public()
 @Controller('health')
 export class HealthController {
     @Get()

@@ -27,5 +27,32 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: pnpm format:check
             - run: pnpm lint
+            - run: pnpm typecheck
             - run: pnpm test
             - run: pnpm build
+
+    # Real Postgres from docker-compose.yml: migrations, seed and an API smoke test.
+    database:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '24.15.0'
+                  package-manager-cache: false
+            - name: Enable pnpm (version pinned in package.json)
+              run: corepack enable
+            - run: pnpm install --frozen-lockfile
+            - name: Start Postgres from Compose
+              run: docker compose up -d --wait --wait-timeout 90 postgres
+            - run: pnpm db:migrate
+            - name: Migrations can run again
+              run: pnpm db:migrate
+            - run: pnpm db:seed
+            - run: pnpm nx build api
+            - name: Smoke test the built API
+              run: |
+                  node dist/apps/api/main.js > api.log 2>&1 &
+                  pnpm db:smoke || { cat api.log; exit 1; }
+            - if: always()
+              run: docker compose down --volumes

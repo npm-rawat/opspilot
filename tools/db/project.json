@@ -1,0 +1,24 @@
+{
+    "name": "db-tools",
+    "$schema": "../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "tools/db/src",
+    "projectType": "application",
+    "tags": ["scope:app", "type:app", "platform:server"],
+    "targets": {
+        "typecheck": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "tsc --noEmit -p tools/db/tsconfig.json"
+            }
+        },
+        "test": {
+            "options": {
+                "passWithNoTests": true,
+                "env": {
+                    "...": true,
+                    "NODE_OPTIONS": "--experimental-vm-modules"
+                }
+            }
+        }
+    }
+}
