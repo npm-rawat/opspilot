@@ -140,7 +140,7 @@ contact details, and committed.
 
 Limits to keep in mind:
 
-- Labels are what the generator asked for. The dev and eval sets are **not hand-reviewed yet**.
+- Labels are what the generator asked for. The dev and eval sets were reviewed by hand.
 - Labels shown on seeded tickets are those generator labels, not model predictions, so they
   have no confidence score and no LLM call behind them.
 - Resolved demo tickets contain only the customer's message.
