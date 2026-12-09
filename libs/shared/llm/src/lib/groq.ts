@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LlmError } from './errors';
+import { parseModelJson, postJson } from './http';
 import type { LlmProvider, LlmRequest, LlmResult } from './types';
 
 const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1';
@@ -47,7 +48,13 @@ export class GroqProvider implements LlmProvider {
             },
         };
 
-        const response = await this.send(body, req.timeoutMs ?? 60_000);
+        const response = await postJson(
+            `${this.options.baseUrl ?? DEFAULT_BASE_URL}/chat/completions`,
+            { authorization: `Bearer ${this.options.apiKey}` },
+            body,
+            req.timeoutMs ?? 60_000,
+            this.options.fetch,
+        );
         if (!response.ok) throw await toError(response);
 
         const completion = Completion.safeParse(await response.json().catch(() => null));
@@ -55,12 +62,7 @@ export class GroqProvider implements LlmProvider {
             throw new LlmError('error', 'Unexpected response shape from Groq');
         }
         const { choices, usage } = completion.data;
-        let data: unknown;
-        try {
-            data = JSON.parse(choices[0].message.content ?? '');
-        } catch {
-            throw new LlmError('invalid', 'The model did not return JSON');
-        }
+        const data = parseModelJson(choices[0].message.content ?? '');
         return {
             data,
             provider: this.id,
@@ -71,30 +73,6 @@ export class GroqProvider implements LlmProvider {
             },
             latencyMs: Date.now() - started,
         };
-    }
-
-    private async send(body: object, timeoutMs: number): Promise<Response> {
-        const send = this.options.fetch ?? fetch;
-        try {
-            return await send(
-                `${this.options.baseUrl ?? DEFAULT_BASE_URL}/chat/completions`,
-                {
-                    method: 'POST',
-                    headers: {
-                        authorization: `Bearer ${this.options.apiKey}`,
-                        'content-type': 'application/json',
-                    },
-                    body: JSON.stringify(body),
-                    signal: AbortSignal.timeout(timeoutMs),
-                },
-            );
-        } catch (error) {
-            const timedOut = error instanceof Error && error.name === 'TimeoutError';
-            throw new LlmError(
-                timedOut ? 'timeout' : 'error',
-                timedOut ? `No response in ${timeoutMs} ms` : 'Network request failed',
-            );
-        }
     }
 }
 

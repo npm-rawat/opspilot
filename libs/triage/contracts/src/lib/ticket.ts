@@ -40,6 +40,18 @@ export const TicketListQuery = z.strictObject({
 });
 export type TicketListQuery = z.infer<typeof TicketListQuery>;
 
+const change = <T extends z.ZodType>(label: T) =>
+    z.object({ from: label, to: label }).optional();
+
+/** What an agent changed: the suggested value and the corrected one. */
+export const LabelOverrides = z.object({
+    category: change(Category),
+    priority: change(Priority),
+    sentiment: change(Sentiment),
+    team: change(Team),
+});
+export type LabelOverrides = z.infer<typeof LabelOverrides>;
+
 export const TriageResult = z.object({
     id: z.uuid(),
     category: Category,
@@ -49,6 +61,8 @@ export const TriageResult = z.object({
     summary: z.string(),
     /** Null when no model produced the labels (seeded data, manual labels). */
     confidence: z.number().min(0).max(1).nullable(),
+    /** Null when no agent has corrected the labels. */
+    overrides: LabelOverrides.nullable(),
     createdAt: z.iso.datetime(),
 });
 export type TriageResult = z.infer<typeof TriageResult>;

@@ -14,3 +14,9 @@ export const CurrentUser = createParamDecorator(
     (_: unknown, context: ExecutionContext): User =>
         context.switchToHttp().getRequest<{ user: User }>().user,
 );
+
+/** The ID that logs and error responses carry. */
+export const RequestId = createParamDecorator(
+    (_: unknown, context: ExecutionContext): string =>
+        String(context.switchToHttp().getRequest<{ id?: unknown }>().id ?? ''),
+);
