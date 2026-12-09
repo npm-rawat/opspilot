@@ -116,6 +116,10 @@ pnpm data:generate          # throttled to the free quota; run again to resume
 The model comes from `LLM_DATAGEN`. Each call's latency and token counts are appended to
 `tmp/data-gen/llm-calls.jsonl`.
 
+## Branches
+
+Work flows `feature branch` → `develop` → `testing` → `staging`, each step by pull request. `develop`, `testing` and `staging` are protected: no direct pushes, no force pushes, and CI must pass. `main` is the default branch.
+
 ## Checks
 
 ```sh
