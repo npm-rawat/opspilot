@@ -6,3 +6,6 @@
 pnpm-lock.yaml
 .angular
 /docs/PLAN.md
+# generated: fixtures by tools/data-gen, migrations by drizzle-kit
+/data
+/libs/**/migrations
