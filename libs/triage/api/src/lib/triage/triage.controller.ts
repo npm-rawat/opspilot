@@ -1,0 +1,28 @@
+import { Body, Controller, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { RequestId, RequireRole, ZodPipe } from '@opspilot/shared/api-core';
+import { type TicketDetail, TriageCorrection } from '@opspilot/triage/contracts';
+import { z } from 'zod';
+import { TriageService } from './triage.service';
+
+@RequireRole('agent')
+@Controller('tickets/:id/triage')
+export class TriageController {
+    constructor(private readonly triage: TriageService) {}
+
+    @Post()
+    @HttpCode(200)
+    classify(
+        @Param('id', new ZodPipe(z.uuid())) id: string,
+        @RequestId() requestId: string,
+    ): Promise<TicketDetail> {
+        return this.triage.classify(id, requestId);
+    }
+
+    @Patch()
+    correct(
+        @Param('id', new ZodPipe(z.uuid())) id: string,
+        @Body(new ZodPipe(TriageCorrection)) correction: TriageCorrection,
+    ): Promise<TicketDetail> {
+        return this.triage.correct(id, correction);
+    }
+}

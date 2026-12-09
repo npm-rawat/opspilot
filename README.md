@@ -2,9 +2,10 @@
 
 A modular AI operations platform. Module A, a support ticket triage copilot, is in development.
 
-**Status:** M1 (data and API). The database, 500 seeded synthetic tickets, demo sign-in and
-the ticket list and detail endpoints work. The API makes no LLM calls yet, and there are no
-feature screens. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** M2 (LLM and triage). On top of the database, 500 seeded synthetic tickets,
+demo sign-in and the ticket endpoints, the API now classifies a ticket with a language model
+and accepts agent corrections. There are no feature screens yet, and classification accuracy
+has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -16,13 +17,16 @@ flowchart LR
     A --> TA[libs/triage/api<br/>tickets, tables, seed]
     A --> CORE[libs/shared/api-core<br/>config, auth, errors, logs]
     A --> DBL[libs/shared/db<br/>Drizzle client, core tables]
+    TA --> LLM[libs/shared/llm<br/>router, providers, call log]
+    LLM --> DBL
+    LLM --> GEMINI[Gemini]
     TA --> DBL
     TA --> CORE
     TW --> TC[libs/triage/contracts]
     TA --> TC
     TC --> SC[libs/shared/contracts]
     DBL --> PG[(PostgreSQL)]
-    GEN[tools/data-gen] --> LLM[libs/shared/llm<br/>provider interface]
+    GEN[tools/data-gen] --> LLM
     GEN --> TC
     LLM --> GROQ[Groq]
     GEN --> DATA[data/*.json]
@@ -46,6 +50,9 @@ pnpm db:seed                # 500 tickets from data/demo.json, no LLM key needed
 pnpm dev                    # web on :4200, API on :3000
 ```
 
+To classify tickets, put a free `GEMINI_API_KEY`, `GROQ_API_KEY` or both in `.env`.
+Everything else works without a key.
+
 Set `JWT_SECRET` in `.env` to keep sessions across API restarts. This prints a suitable value:
 
 ```sh
@@ -56,12 +63,14 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Prefix `/api/v1`. Every route except health and sign-in needs `Authorization: Bearer <token>`.
 
-| Method and path    | Role   | Purpose                                      |
-| ------------------ | ------ | -------------------------------------------- |
-| `GET /health`      | public | liveness                                     |
-| `POST /auth/demo`  | public | `{"role":"agent"}` or `"admin"`, returns JWT |
-| `GET /tickets`     | agent  | filtered, sorted, paged list                 |
-| `GET /tickets/:id` | agent  | ticket, messages, current triage, last draft |
+| Method and path             | Role   | Purpose                                      |
+| --------------------------- | ------ | -------------------------------------------- |
+| `GET /health`               | public | liveness                                     |
+| `POST /auth/demo`           | public | `{"role":"agent"}` or `"admin"`, returns JWT |
+| `GET /tickets`              | agent  | filtered, sorted, paged list                 |
+| `GET /tickets/:id`          | agent  | ticket, messages, current triage, last draft |
+| `POST /tickets/:id/triage`  | agent  | classify the ticket with the model           |
+| `PATCH /tickets/:id/triage` | agent  | correct labels, or label by hand             |
 
 List parameters: `status`, `category`, `priority`, `team`, `q` (subject search), `page`,
 `pageSize` (up to 100) and `sort` (`-createdAt` default, `createdAt`, `-priority`, `priority`).
@@ -71,6 +80,35 @@ request carries an `x-request-id`, which is echoed in the response. Request and 
 are Zod schemas in `libs/shared/contracts` and `libs/triage/contracts`.
 
 Demo sign-in has no password by design: it only picks one of two demo accounts.
+
+## Classification
+
+```mermaid
+flowchart LR
+    T[POST /tickets/:id/triage] --> P[prompt classify/v1]
+    P --> R[LLM router]
+    R --> G[Gemini<br/>primary]
+    R -. fallback .-> Q[Groq]
+    R --> V{schema valid?}
+    V -- yes --> S[(triage_results)]
+    V -- no, after retry and fallback --> M[ticket: needs_manual]
+    R --> L[(llm_calls)]
+```
+
+- `LLM_CLASSIFY` lists `provider:model` pairs, primary first. A provider without a key is
+  skipped.
+- Each provider gets at most one retry: after a timeout (15 s), a server or network error, a
+  short rate limit, or output that fails validation (the retry says what was wrong). Then the
+  next provider is tried.
+- If all of them fail, a new ticket becomes `needs_manual` and the API answers 503. Labels are
+  never guessed.
+- Every attempt is one `llm_calls` row: provider, model, prompt version, tokens, latency,
+  status. `LLM_DAILY_CALL_CAP` is counted from that table (UTC day).
+- Ticket text is sent as delimited data, and the prompt says to ignore instructions inside it.
+  This lowers the risk of prompt injection but does not remove it.
+- A correction keeps the suggested value in `overrides`, as a feedback signal.
+- Prompts are versioned files in `libs/triage/api/src/lib/prompts`; `PROMPT_CLASSIFY` picks
+  one.
 
 ## Database
 
@@ -92,7 +130,7 @@ customers on `example.com`. Do not enter real data.
 | File             | Tickets | Use                        |
 | ---------------- | ------- | -------------------------- |
 | `data/demo.json` | 500     | seeded application data    |
-| `data/dev.json`  | 20      | prompt tuning (from M2)    |
+| `data/dev.json`  | 20      | prompt examples and tuning |
 | `data/eval.json` | 50      | reported numbers (from M7) |
 
 A seeded script picks the labels first (stratified, with fixed shares of hard cases: mixed
@@ -102,7 +140,7 @@ contact details, and committed.
 
 Limits to keep in mind:
 
-- Labels are what the generator asked for. The dev and eval sets are **not hand-reviewed yet**.
+- Labels are what the generator asked for. The dev and eval sets were reviewed by hand.
 - Labels shown on seeded tickets are those generator labels, not model predictions, so they
   have no confidence score and no LLM call behind them.
 - Resolved demo tickets contain only the customer's message.

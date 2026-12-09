@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ApiException } from '@opspilot/shared/api-core';
 import { customers, DATABASE, type Database } from '@opspilot/shared/db';
 import type {
+    LabelOverrides,
     TicketDetail,
     TicketListQuery,
     TicketListResponse,
@@ -41,6 +42,9 @@ function filters(query: TicketListQuery): SQL | undefined {
     );
 }
 
+export const ticketNotFound = () =>
+    new ApiException(HttpStatus.NOT_FOUND, 'ticket_not_found', 'No ticket has this ID');
+
 type TriageRow = typeof triageResults.$inferSelect;
 
 function toTriage(row: TriageRow): TriageResult {
@@ -52,6 +56,7 @@ function toTriage(row: TriageRow): TriageResult {
         team: row.teamId as TriageResult['team'],
         summary: row.summary,
         confidence: row.confidence,
+        overrides: row.overrides as LabelOverrides | null,
         createdAt: row.createdAt.toISOString(),
     };
 }
@@ -114,13 +119,7 @@ export class TicketsService {
             .innerJoin(customers, eq(customers.id, tickets.customerId))
             .leftJoin(triageResults, currentTriage)
             .where(eq(tickets.id, id));
-        if (!row) {
-            throw new ApiException(
-                HttpStatus.NOT_FOUND,
-                'ticket_not_found',
-                'No ticket has this ID',
-            );
-        }
+        if (!row) throw ticketNotFound();
         const [messages, [draft]] = await Promise.all([
             this.db
                 .select()

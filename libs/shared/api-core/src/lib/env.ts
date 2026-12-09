@@ -15,6 +15,15 @@ export const Env = z.object({
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     JWT_SECRET: z.string().min(32, 'use at least 32 characters'),
     JWT_TTL_SECONDS: z.coerce.number().int().min(60).max(86_400).default(7200),
+    /** Comma-separated `provider:model`, primary first. */
+    LLM_CLASSIFY: z
+        .string()
+        .default('gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-20b'),
+    LLM_DAILY_CALL_CAP: z.coerce.number().int().min(0).default(300),
+    PROMPT_CLASSIFY: z.string().default('v1'),
+    /** A provider without a key is skipped. */
+    GEMINI_API_KEY: z.string().optional(),
+    GROQ_API_KEY: z.string().optional(),
 });
 export type Env = z.infer<typeof Env>;
 
