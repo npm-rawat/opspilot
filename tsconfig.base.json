@@ -17,8 +17,12 @@
         "paths": {
             "@opspilot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
             "@opspilot/triage/contracts": ["./libs/triage/contracts/src/index.ts"],
+            "@opspilot/triage/contracts/module-id": [
+                "./libs/triage/contracts/src/lib/module-id.ts"
+            ],
             "@opspilot/shared/llm": ["./libs/shared/llm/src/index.ts"],
             "@opspilot/shared/db": ["./libs/shared/db/src/index.ts"],
+            "@opspilot/shared/db/schema": ["./libs/shared/db/src/schema.ts"],
             "@opspilot/shared/api-core": ["./libs/shared/api-core/src/index.ts"],
             "@opspilot/triage/api": ["./libs/triage/api/src/index.ts"],
             "@opspilot/shared/ui": ["./libs/shared/ui/src/index.ts"],

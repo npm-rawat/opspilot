@@ -1,7 +1,5 @@
 # shared-llm
 
-This library was generated with [Nx](https://nx.dev).
-
-## Running unit tests
-
-Run `nx test shared-llm` to execute the unit tests via [Jest](https://jestjs.io).
+The `LlmProvider` interface, a Groq adapter, a fake provider for tests and `createProvider`,
+which reads a `provider:model` config value. The Gemini adapter and the router (retry,
+fallback, validation, usage log) come in M2.

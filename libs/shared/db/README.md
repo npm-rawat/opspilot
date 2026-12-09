@@ -1,7 +1,5 @@
 # shared-db
 
-This library was generated with [Nx](https://nx.dev).
-
-## Running unit tests
-
-Run `nx test shared-db` to execute the unit tests via [Jest](https://jestjs.io).
+Drizzle client, the NestJS `SharedDbModule` and the core tables. Import tables from
+`@opspilot/shared/db/schema` where the NestJS module is not wanted (schemas, drizzle-kit).
+Migrations live in `migrations/`.

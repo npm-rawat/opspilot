@@ -1,5 +1,5 @@
 import type { ModuleManifest } from '@opspilot/shared/ui';
-import { TRIAGE_MODULE_ID } from '@opspilot/triage/contracts';
+import { TRIAGE_MODULE_ID } from '@opspilot/triage/contracts/module-id';
 
 /** Adding a module means adding one entry here. Feature code stays lazy-loaded. */
 export const moduleManifests: readonly ModuleManifest[] = [

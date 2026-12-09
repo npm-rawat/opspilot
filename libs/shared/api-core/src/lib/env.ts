@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 /**
@@ -11,15 +12,31 @@ export const Env = z.object({
         .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
         .default('info'),
     WEB_ORIGIN: z.url().default('http://localhost:4200'),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    JWT_SECRET: z.string().min(32, 'use at least 32 characters'),
+    JWT_TTL_SECONDS: z.coerce.number().int().min(60).max(86_400).default(7200),
 });
 export type Env = z.infer<typeof Env>;
+
+/** Matches `.env.example` and `docker-compose.yml`. */
+const LOCAL_DATABASE_URL =
+    'postgres://opspilot:opspilot_local_only@localhost:5432/opspilot';
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
     // An empty value (`PORT=`) means "not set", so the default applies.
     const present = Object.fromEntries(
         Object.entries(source).filter(([, value]) => value),
     );
-    const parsed = Env.safeParse(present);
+    // Outside production the API starts without any configuration. A generated
+    // secret lasts only as long as the process, so restarts sign everyone out.
+    const fallbacks =
+        present['NODE_ENV'] === 'production'
+            ? {}
+            : {
+                  DATABASE_URL: LOCAL_DATABASE_URL,
+                  JWT_SECRET: randomBytes(32).toString('hex'),
+              };
+    const parsed = Env.safeParse({ ...fallbacks, ...present });
     if (!parsed.success) {
         throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
     }
