@@ -1,0 +1,65 @@
+<h2>Triage</h2>
+
+@if (ticket().triage; as triage) {
+<p class="summary">{{ triage.summary }}</p>
+<p class="source">
+    @if (triage.confidence !== null) { AI suggestion, confidence {{ triage.confidence |
+    percent }} } @else { Not labelled by the AI }
+</p>
+} @else {
+<p>This ticket has no labels yet. Ask the AI, or choose all four yourself.</p>
+}
+
+<button
+    matButton="filled"
+    type="button"
+    class="classify"
+    [disabled]="busy() !== null"
+    (click)="classify()"
+>
+    {{ ticket().triage ? 'Run AI triage again' : 'Run AI triage' }}
+</button>
+
+<div class="progress">
+    @if (busy()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Working" />
+    }
+</div>
+
+@if (error()) {
+<p class="error" role="alert">{{ error() }}</p>
+}
+
+<div class="fields">
+    @for (field of fields; track field.key) {
+    <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ field.name }}</mat-label>
+        <mat-select
+            [value]="choices()[field.key] ?? null"
+            (selectionChange)="choose(field.key, $event.value)"
+        >
+            @for (option of field.options; track option.value) {
+            <mat-option [value]="option.value">{{ option.text }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+    }
+</div>
+<button
+    matButton="outlined"
+    type="button"
+    class="save"
+    [disabled]="!canSave() || busy() !== null"
+    (click)="save()"
+>
+    Save labels
+</button>
+
+@if (overrides().length) {
+<h3>Corrected by an agent</h3>
+<ul class="overrides">
+    @for (line of overrides(); track line) {
+    <li>{{ line }}</li>
+    }
+</ul>
+}

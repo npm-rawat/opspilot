@@ -2,10 +2,10 @@
 
 A modular AI operations platform. Module A, a support ticket triage copilot, is in development.
 
-**Status:** M2 (LLM and triage). On top of the database, 500 seeded synthetic tickets,
-demo sign-in and the ticket endpoints, the API now classifies a ticket with a language model
-and accepts agent corrections. There are no feature screens yet, and classification accuracy
-has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** M3 (UI core). You can sign in as a demo user, browse and filter 500 synthetic
+tickets, classify one with a language model and correct its labels, on desktop and mobile.
+Reply drafting, the dashboard and a hosted demo are not built yet, and classification
+accuracy has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -49,6 +49,8 @@ pnpm db:migrate
 pnpm db:seed                # 500 tickets from data/demo.json, no LLM key needed
 pnpm dev                    # web on :4200, API on :3000
 ```
+
+Open http://localhost:4200 and continue as Agent. The dev server forwards `/api` to the API.
 
 To classify tickets, put a free `GEMINI_API_KEY`, `GROQ_API_KEY` or both in `.env`.
 Everything else works without a key.

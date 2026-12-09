@@ -10,6 +10,13 @@
     </button>
     }
     <a class="brand" routerLink="/">OpsPilot</a>
+    @if (user(); as signedInUser) {
+    <span class="spacer"></span>
+    <span class="who">{{ signedInUser.name }}</span>
+    <button matIconButton type="button" aria-label="Sign out" (click)="signOut()">
+        <mat-icon>logout</mat-icon>
+    </button>
+    }
 </mat-toolbar>
 
 <mat-sidenav-container class="container">

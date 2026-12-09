@@ -1,0 +1,88 @@
+<h1>Tickets</h1>
+
+<div class="filters">
+    <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-label>Search subject</mat-label>
+        <input
+            matInput
+            type="search"
+            maxlength="100"
+            #search
+            [value]="query().q ?? ''"
+            (change)="apply('q', search.value.trim())"
+        />
+    </mat-form-field>
+    @for (filter of filters; track filter.key) {
+    <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ filter.name }}</mat-label>
+        <mat-select
+            [value]="query()[filter.key] ?? ''"
+            (selectionChange)="apply(filter.key, $event.value)"
+        >
+            <mat-option value="">All</mat-option>
+            @for (option of filter.options; track option.value) {
+            <mat-option [value]="option.value">{{ option.text }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+    }
+    <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Sort</mat-label>
+        <mat-select
+            [value]="query().sort"
+            (selectionChange)="apply('sort', $event.value)"
+        >
+            @for (option of sortOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.text }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+</div>
+@if (filtered()) {
+<button matButton type="button" (click)="clear()">Clear filters</button>
+}
+
+<div class="progress">
+    @if (tickets.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading tickets" />
+    }
+</div>
+
+@if (error()) {
+<p class="error" role="alert">{{ error() }}</p>
+<button matButton="outlined" type="button" (click)="tickets.reload()">Try again</button>
+} @else if (tickets.hasValue()) { @if (tickets.value(); as page) {
+<ul class="tickets">
+    @for (ticket of page.items; track ticket.id) {
+    <li>
+        <a [routerLink]="['tickets', ticket.id]" queryParamsHandling="preserve">
+            <span class="subject">{{ ticket.subject }}</span>
+            <span class="meta">
+                {{ ticket.customer.name }} · {{ ticket.createdAt | date: 'd MMM, h:mm a'
+                }}
+            </span>
+            <span class="chips">
+                <span class="chip status">{{ labelText(ticket.status) }}</span>
+                @if (ticket.triage; as triage) {
+                <span class="chip" [class]="'priority-' + triage.priority">
+                    {{ labelText(triage.priority) }}
+                </span>
+                <span class="chip">{{ labelText(triage.category) }}</span>
+                <span class="chip">{{ valueText('team', triage.team) }}</span>
+                }
+            </span>
+        </a>
+    </li>
+    } @empty {
+    <li class="empty">No tickets match these filters.</li>
+    }
+</ul>
+<mat-paginator
+    hidePageSize
+    aria-label="Ticket pages"
+    [length]="page.total"
+    [pageSize]="page.pageSize"
+    [pageIndex]="page.page - 1"
+    (page)="turnPage($event)"
+/>
+} }

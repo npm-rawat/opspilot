@@ -1,0 +1,53 @@
+.progress {
+    height: 4px;
+    margin: 8px 0;
+}
+
+.error {
+    color: var(--mat-sys-error);
+}
+
+h1 {
+    overflow-wrap: anywhere;
+}
+
+.meta {
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+    overflow-wrap: anywhere;
+}
+
+/* Thread beside the triage panel; stacked when there is no room. */
+.columns {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+@media (min-width: 960px) {
+    .columns {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+}
+
+article {
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: var(--mat-sys-surface-container);
+}
+
+article.agent {
+    background: var(--mat-sys-secondary-container);
+}
+
+article p {
+    margin: 0;
+}
+
+.body {
+    margin-top: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

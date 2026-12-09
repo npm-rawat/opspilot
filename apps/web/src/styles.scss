@@ -32,3 +32,10 @@ body {
     font-feature-settings: 'liga';
     -webkit-font-smoothing: antialiased;
 }
+
+/* Headings would otherwise inherit the body's line height and overlap when they wrap. */
+h1,
+h2,
+h3 {
+    line-height: 1.25;
+}
