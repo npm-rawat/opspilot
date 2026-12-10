@@ -1,0 +1,155 @@
+:host {
+    display: none;
+}
+
+/* The page is 1120px wide; each side needs a 36px gap and about 160px beside it. */
+@media (min-width: 1540px) {
+    :host {
+        display: contents;
+    }
+}
+
+aside {
+    position: fixed;
+    top: 82px;
+    z-index: 5;
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    width: min(250px, calc(50% - 608px));
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.left {
+    right: calc(50% + 596px);
+}
+
+.right {
+    left: calc(50% + 596px);
+}
+
+/*
+ * No drop shadow: the column scrolls, so it would be cut off at the column's
+ * edge and show as a dark rectangle.
+ */
+aside section.ops-glass {
+    padding: 12px 10px;
+    border-radius: 24px;
+    box-shadow:
+        inset 1px 1px 1px var(--ops-hi),
+        inset -1px -1px 1px var(--ops-rim);
+}
+
+h2 {
+    margin: 0 6px 6px;
+    color: var(--ops-muted);
+    font-size: 13px;
+}
+
+button.item,
+button.ticket {
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.18s;
+
+    &:hover {
+        background: var(--ops-soft);
+    }
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    font-size: 13px;
+    font-weight: 600;
+
+    mat-icon {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+
+    span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    small {
+        color: var(--ops-muted);
+    }
+
+    &[aria-pressed='true'] {
+        background: var(--ops-tint);
+    }
+}
+
+.ticket {
+    display: block;
+    padding: 7px 8px;
+
+    b {
+        display: -webkit-box;
+        overflow: hidden;
+        font-size: 12.5px;
+        line-height: 1.35;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    small {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 2px;
+        color: var(--ops-muted);
+        font-size: 11.5px;
+    }
+
+    i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--c);
+    }
+}
+
+p {
+    margin: 0 6px 8px;
+    font-size: 12.5px;
+}
+
+.meter {
+    height: 7px;
+    margin: 0 6px 10px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--ops-soft);
+
+    i {
+        display: block;
+        height: 100%;
+        background: var(--ops-accent);
+    }
+}
+
+.ops-btn {
+    margin: 0 6px;
+    font-size: 13px;
+}
+
+.keys p {
+    color: var(--ops-muted);
+}

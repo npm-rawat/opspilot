@@ -1,0 +1,72 @@
+<aside class="left" aria-label="Views">
+    <section class="ops-glass">
+        <h2>Views</h2>
+        @for (view of views(); track view.name) {
+        <button
+            type="button"
+            class="item"
+            [attr.aria-pressed]="view.active"
+            (click)="show.emit(view.filter)"
+        >
+            <mat-icon aria-hidden="true" [style.color]="view.color"
+                >{{ view.icon }}</mat-icon
+            >
+            <span>{{ view.name }}</span>
+            @if (view.count !== undefined) {
+            <small>{{ view.count }}</small>
+            }
+        </button>
+        }
+    </section>
+    <section class="ops-glass">
+        <h2>Teams</h2>
+        @for (team of teams(); track team.name) {
+        <button
+            type="button"
+            class="item"
+            [attr.aria-pressed]="team.active"
+            (click)="show.emit(team.filter)"
+        >
+            <mat-icon aria-hidden="true" [style.color]="team.color"
+                >{{ team.icon }}</mat-icon
+            >
+            <span>{{ team.name }}</span>
+            <small>{{ team.count }}</small>
+        </button>
+        }
+    </section>
+</aside>
+
+<aside class="right" aria-label="Up next">
+    @if (next().length) {
+    <section class="ops-glass">
+        <h2>Reply first</h2>
+        @for (ticket of next(); track ticket.id) {
+        <button type="button" class="ticket" (click)="openTicket.emit(ticket.id)">
+            <b>{{ ticket.subject }}</b>
+            <small [class]="'p-' + ticket.priority">
+                <i></i>{{ ticket.priorityName }} · {{ ticket.when }}
+            </small>
+        </button>
+        }
+    </section>
+    }
+    <section class="ops-glass">
+        <h2>AI labelling</h2>
+        <p>{{ labelled().done }} of {{ labelled().of }} open tickets have labels.</p>
+        <div class="meter" aria-hidden="true">
+            <i [style.width.%]="labelled().share"></i>
+        </div>
+        @if (overview().nextUnlabelled.length) {
+        <button type="button" class="ops-btn" [disabled]="busy()" (click)="label.emit()">
+            Label next {{ overview().nextUnlabelled.length }}
+        </button>
+        }
+    </section>
+    <section class="ops-glass keys">
+        <h2>Shortcuts</h2>
+        <p><kbd>Ctrl K</kbd> Search and commands</p>
+        <p><kbd>Esc</kbd> Close a ticket</p>
+        <p><kbd>1–9</kbd> Pick from a menu</p>
+    </section>
+</aside>

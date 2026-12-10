@@ -20,7 +20,7 @@ export const Env = z.object({
         .string()
         .default('gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-20b'),
     LLM_DAILY_CALL_CAP: z.coerce.number().int().min(0).default(300),
-    PROMPT_CLASSIFY: z.string().default('v1'),
+    PROMPT_CLASSIFY: z.string().default('v2'),
     /** A provider without a key is skipped. */
     GEMINI_API_KEY: z.string().optional(),
     GROQ_API_KEY: z.string().optional(),

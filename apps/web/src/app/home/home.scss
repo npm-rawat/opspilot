@@ -12,6 +12,12 @@
     flex: none;
 }
 
+mat-card {
+    background: var(--ops-glass);
+    border-color: var(--ops-rim);
+    border-radius: 28px;
+}
+
 .modules {
     display: grid;
     gap: 16px;

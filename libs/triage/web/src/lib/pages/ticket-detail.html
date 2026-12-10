@@ -1,0 +1,60 @@
+<a
+    class="scrim"
+    routerLink="../.."
+    queryParamsHandling="preserve"
+    tabindex="-1"
+    aria-hidden="true"
+></a>
+
+<section class="sheet" aria-label="Ticket">
+    <a class="ops-btn" routerLink="../.." queryParamsHandling="preserve">
+        <ops-icon name="close" />
+        Close
+    </a>
+
+    @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    <button class="ops-btn" type="button" (click)="ticket.reload()">Try again</button>
+    } @else if (ticket.hasValue()) { @if (ticket.value(); as t) {
+    <div class="top">
+        <ops-confidence-ring
+            [priority]="t.triage?.priority ?? null"
+            [confidence]="t.triage?.confidence ?? null"
+        />
+        <div>
+            <h1>{{ t.subject }}</h1>
+            <p class="ops-muted">
+                {{ t.customer.name }} · {{ labelText(t.customer.plan) }} plan · {{
+                labelText(t.channel) }} · {{ age(t.createdAt) }} ago · {{
+                labelText(t.status) }}
+            </p>
+        </div>
+    </div>
+
+    <div class="quote">
+        <div aria-label="Conversation">
+            @for (message of messages(); track message.id) {
+            <p class="body">
+                @if (message.author === 'agent') {<b>Agent: </b>}{{ message.before }}@if
+                (message.mark) {<mark>{{ message.mark }}</mark>}{{ message.after }}
+            </p>
+            }
+        </div>
+        <div class="note">
+            @if (t.triage; as triage) {
+            <b>{{ triage.confidence === null ? 'Summary' : 'AI summary' }}</b>
+            {{ triage.summary }}
+            <b>Why {{ labelText(triage.priority) }}?</b>
+            {{ rubric[triage.priority] }}. } @else { Not analysed yet. }
+        </div>
+    </div>
+
+    <ops-triage-panel
+        [ticket]="t"
+        (changed)="ticket.set($event)"
+        (stale)="ticket.reload()"
+    />
+    } } @else {
+    <ops-skeleton kind="ticket" />
+    }
+</section>

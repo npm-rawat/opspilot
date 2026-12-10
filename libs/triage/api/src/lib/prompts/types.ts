@@ -13,6 +13,8 @@ export interface ClassifyPrompt {
     id: 'classify';
     version: string;
     system: string;
+    /** Whether the answer includes the words to highlight. */
+    highlights?: boolean;
     buildUser(input: ClassifyInput): string;
     params: Omit<LlmRequest, 'system' | 'user'>;
 }

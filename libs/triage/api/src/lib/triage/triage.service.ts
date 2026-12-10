@@ -8,7 +8,9 @@ import {
     type UnavailableReason,
 } from '@opspilot/shared/llm';
 import {
+    CheckedHighlightedTriageOutput,
     CheckedTriageOutput,
+    HighlightedTriageOutput,
     type LabelOverrides,
     type TicketDetail,
     TRIAGE_MODULE_ID,
@@ -21,11 +23,17 @@ import { ticketMessages, tickets, triageResults } from '../db/schema';
 import { type ClassifyPrompt, classifyPrompt } from '../prompts';
 import { TicketsService, ticketNotFound } from '../tickets/tickets.service';
 
-const OUTPUT_JSON_SCHEMA: Record<string, unknown> = (() => {
-    const schema: Record<string, unknown> = { ...z.toJSONSchema(TriageOutput) };
-    delete schema['$schema'];
-    return schema;
-})();
+/** What to ask the model for, and how to check its answer. */
+function outputOf({ highlights }: ClassifyPrompt) {
+    const jsonSchema: Record<string, unknown> = {
+        ...z.toJSONSchema(highlights ? HighlightedTriageOutput : TriageOutput),
+    };
+    delete jsonSchema['$schema'];
+    const schema: z.ZodType<TriageOutput & { highlight?: string }> = highlights
+        ? CheckedHighlightedTriageOutput
+        : CheckedTriageOutput;
+    return { jsonSchema, schema };
+}
 
 const FAILURES: Readonly<Record<UnavailableReason, [HttpStatus, string, string]>> = {
     not_configured: [
@@ -76,8 +84,7 @@ export class TriageService {
                     system: this.prompt.system,
                     user: this.prompt.buildUser(input),
                 },
-                jsonSchema: OUTPUT_JSON_SCHEMA,
-                schema: CheckedTriageOutput,
+                ...outputOf(this.prompt),
             })
             .catch((error: unknown) => this.fail(ticketId, error));
 
@@ -96,6 +103,7 @@ export class TriageService {
                 teamId: data.team,
                 summary: data.summary.trim(),
                 confidence: data.confidence,
+                highlight: data.highlight?.trim() || null,
             });
             await this.markTriaged(tx, ticketId, status);
         });
@@ -143,12 +151,40 @@ export class TriageService {
                         sentiment: correction.sentiment,
                         teamId: correction.team,
                         overrides: Object.keys(overrides).length ? overrides : null,
+                        // Changed labels have to be approved again.
+                        approvedBy: null,
+                        approvedAt: null,
                     })
                     .where(eq(triageResults.id, current.id));
             } else {
                 await this.labelByHand(tx, ticketId, correction);
             }
             await this.markTriaged(tx, ticketId, status);
+        });
+        return this.tickets.detail(ticketId);
+    }
+
+    /** An agent accepts the current labels. */
+    async approve(ticketId: string): Promise<TicketDetail> {
+        await this.db.transaction(async (tx) => {
+            await this.lock(tx, ticketId);
+            const updated = await tx
+                .update(triageResults)
+                .set({ approvedBy: 'agent', approvedAt: new Date() })
+                .where(
+                    and(
+                        eq(triageResults.ticketId, ticketId),
+                        eq(triageResults.isCurrent, true),
+                    ),
+                )
+                .returning({ id: triageResults.id });
+            if (!updated.length) {
+                throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    'not_triaged',
+                    'Label the ticket before approving it',
+                );
+            }
         });
         return this.tickets.detail(ticketId);
     }

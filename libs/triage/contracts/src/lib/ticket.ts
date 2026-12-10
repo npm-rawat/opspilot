@@ -1,6 +1,7 @@
 import { Customer, PageQuery, pageOf } from '@opspilot/shared/contracts';
 import { z } from 'zod';
 import { Category, Priority, Sentiment, Team } from './labels';
+import { KeyQuote } from './quote';
 
 export const Channel = z.enum(['email', 'chat', 'web']);
 export type Channel = z.infer<typeof Channel>;
@@ -34,6 +35,8 @@ export const TicketListQuery = z.strictObject({
     category: Category.optional(),
     priority: Priority.optional(),
     team: Team.optional(),
+    /** Only open tickets that nobody, person or autopilot, has approved. */
+    needsYou: z.literal('true').optional(),
     /** Case-insensitive match on the subject. */
     q: z.string().trim().max(100).optional(),
     sort: TicketSort.default('-createdAt'),
@@ -52,6 +55,10 @@ export const LabelOverrides = z.object({
 });
 export type LabelOverrides = z.infer<typeof LabelOverrides>;
 
+/** Who accepted the labels: a person, or autopilot because the model was sure enough. */
+export const ApprovalSource = z.enum(['agent', 'autopilot']);
+export type ApprovalSource = z.infer<typeof ApprovalSource>;
+
 export const TriageResult = z.object({
     id: z.uuid(),
     category: Category,
@@ -59,10 +66,14 @@ export const TriageResult = z.object({
     sentiment: Sentiment,
     team: Team,
     summary: z.string(),
+    /** The words the model picked from the message. */
+    highlight: z.string().nullable(),
     /** Null when no model produced the labels (seeded data, manual labels). */
     confidence: z.number().min(0).max(1).nullable(),
     /** Null when no agent has corrected the labels. */
     overrides: LabelOverrides.nullable(),
+    /** Null until someone, or autopilot, accepts the labels. */
+    approvedBy: ApprovalSource.nullable(),
     createdAt: z.iso.datetime(),
 });
 export type TriageResult = z.infer<typeof TriageResult>;
@@ -80,7 +91,12 @@ export const TicketListItem = z.object({
         priority: true,
         sentiment: true,
         team: true,
+        confidence: true,
+        approvedBy: true,
+        summary: true,
     }).nullable(),
+    /** The telling sentence of the first message, for the AI Lens. */
+    quote: KeyQuote.nullable(),
 });
 export type TicketListItem = z.infer<typeof TicketListItem>;
 
@@ -103,7 +119,11 @@ export const Draft = z.object({
 });
 export type Draft = z.infer<typeof Draft>;
 
-export const TicketDetail = TicketListItem.omit({ customer: true, triage: true }).extend({
+export const TicketDetail = TicketListItem.omit({
+    customer: true,
+    triage: true,
+    quote: true,
+}).extend({
     customer: Customer,
     messages: z.array(TicketMessage),
     triage: TriageResult.nullable(),

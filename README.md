@@ -2,10 +2,10 @@
 
 A modular AI operations platform. Module A, a support ticket triage copilot, is in development.
 
-**Status:** M2 (LLM and triage). On top of the database, 500 seeded synthetic tickets,
-demo sign-in and the ticket endpoints, the API now classifies a ticket with a language model
-and accepts agent corrections. There are no feature screens yet, and classification accuracy
-has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** M3 (UI core). You can sign in as a demo user, browse and filter 500 synthetic
+tickets, classify one with a language model and correct its labels, on desktop and mobile.
+Reply drafting, the dashboard and a hosted demo are not built yet, and classification
+accuracy has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -50,6 +50,8 @@ pnpm db:seed                # 500 tickets from data/demo.json, no LLM key needed
 pnpm dev                    # web on :4200, API on :3000
 ```
 
+Open http://localhost:4200 and continue as Agent. The dev server forwards `/api` to the API.
+
 To classify tickets, put a free `GEMINI_API_KEY`, `GROQ_API_KEY` or both in `.env`.
 Everything else works without a key.
 
@@ -63,14 +65,18 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Prefix `/api/v1`. Every route except health and sign-in needs `Authorization: Bearer <token>`.
 
-| Method and path             | Role   | Purpose                                      |
-| --------------------------- | ------ | -------------------------------------------- |
-| `GET /health`               | public | liveness                                     |
-| `POST /auth/demo`           | public | `{"role":"agent"}` or `"admin"`, returns JWT |
-| `GET /tickets`              | agent  | filtered, sorted, paged list                 |
-| `GET /tickets/:id`          | agent  | ticket, messages, current triage, last draft |
-| `POST /tickets/:id/triage`  | agent  | classify the ticket with the model           |
-| `PATCH /tickets/:id/triage` | agent  | correct labels, or label by hand             |
+| Method and path                    | Role   | Purpose                                          |
+| ---------------------------------- | ------ | ------------------------------------------------ |
+| `GET /health`                      | public | liveness                                         |
+| `POST /auth/demo`                  | public | `{"role":"agent"}` or `"admin"`, returns JWT     |
+| `GET /tickets`                     | agent  | filtered, sorted, paged list                     |
+| `GET /tickets/:id`                 | agent  | ticket, messages, current triage, last draft     |
+| `POST /tickets/:id/triage`         | agent  | classify the ticket with the model               |
+| `PATCH /tickets/:id/triage`        | agent  | correct labels, or label by hand                 |
+| `POST /tickets/:id/triage/approve` | agent  | accept the current labels                        |
+| `GET /triage/overview`             | agent  | counts, routes and reply runway for open tickets |
+| `POST /triage/autopilot`           | agent  | approve sure, non-urgent suggestions             |
+| `POST /triage/autopilot/undo`      | agent  | take approvals back                              |
 
 List parameters: `status`, `category`, `priority`, `team`, `q` (subject search), `page`,
 `pageSize` (up to 100) and `sort` (`-createdAt` default, `createdAt`, `-priority`, `priority`).
@@ -80,6 +86,20 @@ request carries an `x-request-id`, which is echoed in the response. Request and 
 are Zod schemas in `libs/shared/contracts` and `libs/triage/contracts`.
 
 Demo sign-in has no password by design: it only picks one of two demo accounts.
+
+## Autopilot
+
+The agent sets how sure the model must be (80 to 99%). Autopilot then approves the open
+tickets that meet it. Urgent tickets and hand-labelled tickets are always left to a person,
+and changing a label asks for approval again. First-reply times by priority are fixed in
+`libs/triage/contracts` (`REPLY_MINUTES`).
+
+## AI Lens
+
+AI Lens underlines the words of a ticket that say how bad the problem is. The model picks
+them while triaging (classify prompt v2). For tickets triaged without them, or when the
+quoted words are not really in the message, a keyword rule picks instead (`quoteFor` in the
+triage contracts).
 
 ## Classification
 

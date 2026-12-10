@@ -30,6 +30,12 @@ export const CheckedTriageOutput = TriageOutput.refine(
         message: 'must be 1 to 300 characters',
     });
 
+/** Prompts from version 2 also quote the words that show how serious it is. */
+export const HighlightedTriageOutput = TriageOutput.extend({ highlight: z.string() });
+export const CheckedHighlightedTriageOutput = CheckedTriageOutput.safeExtend({
+    highlight: z.string(),
+});
+
 /** An agent's correction. A ticket without triage needs all four labels. */
 export const TriageCorrection = z
     .strictObject({

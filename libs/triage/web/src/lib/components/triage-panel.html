@@ -1,0 +1,52 @@
+<div class="fields" [class.ops-busy]="busy() !== null" [attr.aria-busy]="busy() !== null">
+    @for (field of fields; track field.key) {
+    <div>
+        <span class="ops-muted">{{ field.name }}</span>
+        <ops-dropdown
+            placeholder="Choose"
+            [compact]="true"
+            [label]="field.name"
+            [options]="field.options"
+            [value]="choices()[field.key]"
+            (pick)="choose(field.key, $event)"
+        />
+    </div>
+    }
+</div>
+@if (!ticket().triage) {
+<p class="ops-muted">Ask the AI, or choose all four yourself.</p>
+}
+
+<div class="actions">
+    <button
+        type="button"
+        class="ops-btn"
+        [class.primary]="!ticket().triage"
+        [disabled]="busy() !== null"
+        (click)="classify()"
+    >
+        <ops-icon name="spark" />
+        {{ ticket().triage ? 'Run AI triage again' : 'Run AI triage' }}
+    </button>
+    @if (ticket().triage; as triage) { @if (!triage.approvedBy) {
+    <button
+        type="button"
+        class="ops-btn primary"
+        [disabled]="busy() !== null"
+        (click)="approve()"
+    >
+        <ops-icon name="check" />
+        Approve
+    </button>
+    } }
+</div>
+
+@if (error()) {
+<p class="error" role="alert">{{ error() }}</p>
+}
+
+<ol aria-label="History">
+    @for (line of history(); track line) {
+    <li>{{ line }}</li>
+    }
+</ol>
