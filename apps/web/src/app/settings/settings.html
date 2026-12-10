@@ -1,0 +1,164 @@
+<div class="back">
+    <a class="ops-btn" routerLink="/triage" aria-label="Back to tickets">
+        <ops-icon name="chevron" />
+        Back
+    </a>
+</div>
+<h1>Settings</h1>
+<p class="ops-muted">Changes save as you make them, in this browser only.</p>
+
+<section class="ops-glass" aria-labelledby="profile">
+    <h2 id="profile">Profile</h2>
+    <div class="photo">
+        <ops-avatar />
+        <label class="ops-btn">
+            Upload photo
+            <input
+                #file
+                type="file"
+                accept="image/png, image/jpeg, image/webp, image/gif"
+                (change)="choosePhoto(file)"
+            />
+        </label>
+        @if (preferences.profile().photo) {
+        <button type="button" class="ops-btn" (click)="removePhoto()">Remove</button>
+        }
+    </div>
+    @if (problem()) {
+    <p class="error" role="alert">{{ problem() }}</p>
+    }
+    <label class="row">
+        <span>
+            <b>Display name</b>
+            <small>Shown in the greeting and on your avatar.</small>
+        </span>
+        <input
+            #name
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+            [placeholder]="user()?.name ?? ''"
+            [value]="preferences.profile().name"
+            (input)="rename(name.value)"
+        />
+    </label>
+</section>
+
+<section class="ops-glass" aria-labelledby="appearance">
+    <h2 id="appearance">Appearance</h2>
+    <div class="row">
+        <span>
+            <b>Theme</b>
+            <small>System follows your device.</small>
+        </span>
+        <ops-segmented
+            label="Theme"
+            [options]="themes"
+            [value]="theme.choice()"
+            (pick)="setTheme($event)"
+        />
+    </div>
+    <div class="row">
+        <span>
+            <b>Animations</b>
+            <small>
+                Lite drops blur and glow for slower devices. Now using: {{
+                preferences.motion() }}.
+            </small>
+        </span>
+        <ops-segmented
+            label="Animations"
+            [options]="motions"
+            [value]="preferences.settings().motion"
+            (pick)="set('motion', $event)"
+        />
+    </div>
+</section>
+
+<section class="ops-glass" aria-labelledby="tickets">
+    <h2 id="tickets">Tickets</h2>
+    <div class="row">
+        <span><b>Open with</b><small>The view you see first.</small></span>
+        <ops-segmented
+            label="Default view"
+            [options]="views"
+            [value]="preferences.settings().view"
+            (pick)="set('view', $event)"
+        />
+    </div>
+    <div class="row">
+        <span><b>Tickets per page</b></span>
+        <ops-segmented
+            label="Default tickets per page"
+            [options]="sizes"
+            [value]="'' + preferences.settings().pageSize"
+            (pick)="set('pageSize', +$event)"
+        />
+    </div>
+    <div class="row">
+        <span><b>Sort by</b></span>
+        <ops-dropdown
+            label="Sort by"
+            [compact]="true"
+            [options]="sorts"
+            [value]="preferences.settings().sort"
+            (pick)="set('sort', $event)"
+        />
+    </div>
+    <div class="row">
+        <span>
+            <b>AI Lens on by default</b>
+            <small>Underlines the telling sentence of each ticket.</small>
+        </span>
+        <button
+            type="button"
+            class="ops-switch"
+            role="switch"
+            aria-label="AI Lens on by default"
+            [attr.aria-checked]="preferences.settings().lens"
+            (click)="set('lens', !preferences.settings().lens)"
+        >
+            <span class="knob" aria-hidden="true"></span>
+        </button>
+    </div>
+    <label class="row">
+        <span>
+            <b>Autopilot confidence</b>
+            <small>
+                Approve on its own when the AI is {{ preferences.settings().autopilotLimit
+                }}% sure.
+            </small>
+        </span>
+        <input
+            #limit
+            type="range"
+            min="80"
+            max="99"
+            [value]="preferences.settings().autopilotLimit"
+            (input)="set('autopilotLimit', +limit.value)"
+        />
+    </label>
+</section>
+
+<section class="ops-glass" aria-labelledby="account">
+    <h2 id="account">Account</h2>
+    @if (user(); as u) {
+    <div class="row">
+        <span>
+            <b>{{ u.name }}</b>
+            <small>
+                Demo account · {{ u.role === 'admin' ? 'Admin' : 'Agent' }} · signed in
+                until {{ endsAt() | date: 'short' }}
+            </small>
+        </span>
+        <button type="button" class="ops-btn" (click)="signOut()">Sign out</button>
+    </div>
+    }
+    <div class="row">
+        <span>
+            <b>Reset preferences</b>
+            <small>Back to the defaults. Your photo and name stay.</small>
+        </span>
+        <button type="button" class="ops-btn" (click)="reset()">Reset</button>
+    </div>
+</section>

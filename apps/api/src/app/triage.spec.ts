@@ -11,7 +11,13 @@ import {
     LlmRouter,
 } from '@opspilot/shared/llm';
 import { seedDemoData, triageResults } from '@opspilot/triage/api';
-import { TicketDetail, type TicketStatus } from '@opspilot/triage/contracts';
+import {
+    TicketDetail,
+    TicketIds,
+    TicketListResponse,
+    type TicketStatus,
+    TriageOverview,
+} from '@opspilot/triage/contracts';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { AppModule } from './app.module';
@@ -26,6 +32,7 @@ const SUGGESTION = {
     team: 'engineering',
     summary: 'Customer cannot save comments.',
     confidence: 0.9,
+    highlight: 'cannot save',
 };
 
 describe('triage endpoints', () => {
@@ -111,6 +118,7 @@ describe('triage endpoints', () => {
                 priority: 'high',
                 team: 'engineering',
                 summary: SUGGESTION.summary,
+                highlight: SUGGESTION.highlight,
                 overrides: null,
             });
             expect(ticket.triage?.confidence).toBeCloseTo(0.9);
@@ -122,7 +130,7 @@ describe('triage endpoints', () => {
             expect(call).toMatchObject({
                 module: 'triage',
                 task: 'classify',
-                promptVersion: 'v1',
+                promptVersion: 'v2',
                 status: 'ok',
                 inputTokens: 100,
             });
@@ -238,6 +246,84 @@ describe('triage endpoints', () => {
             const id = ticketWith('triaged');
             await correct(id, {}).expect(400);
             await correct(id, { priority: 'now' }).expect(400);
+        });
+    });
+
+    describe('autopilot', () => {
+        const send = (url: string, body: object = {}) =>
+            request(app.getHttpServer())
+                .post(`/api/v1${url}`)
+                .auth(token, { type: 'bearer' })
+                .send(body);
+        const engage = async (minConfidence: number) =>
+            TicketIds.parse(
+                (await send('/triage/autopilot', { minConfidence }).expect(200)).body,
+            ).ticketIds;
+        const overview = async () =>
+            TriageOverview.parse(
+                (
+                    await request(app.getHttpServer())
+                        .get('/api/v1/triage/overview')
+                        .auth(token, { type: 'bearer' })
+                        .expect(200)
+                ).body,
+            );
+
+        it('approves sure suggestions and leaves urgent and unsure ones', async () => {
+            const [sure, unsure, urgent] = ['new', 'new', 'new'].map(() =>
+                ticketWith('new'),
+            );
+            await classify(sure).expect(200);
+            answer = () => ({ ...SUGGESTION, confidence: 0.85 });
+            await classify(unsure).expect(200);
+            answer = () => ({ ...SUGGESTION, priority: 'urgent', confidence: 0.99 });
+            await classify(urgent).expect(200);
+            const before = await overview();
+
+            const approved = await engage(0.9);
+
+            expect(approved).toContain(sure);
+            expect(approved).not.toContain(unsure);
+            expect(approved).not.toContain(urgent);
+            expect((await detail(sure)).triage?.approvedBy).toBe('autopilot');
+            const after = await overview();
+            expect(after.needsYou).toBe(before.needsYou - approved.length);
+            expect(after.autopiloted).toBe(approved.length);
+
+            await send('/triage/autopilot/undo', { ticketIds: approved }).expect(200);
+            expect((await detail(sure)).triage?.approvedBy).toBeNull();
+        });
+
+        it('lets an agent approve, and asks again after a correction', async () => {
+            const id = ticketWith('new');
+            const early = await send(`/tickets/${id}/triage/approve`).expect(409);
+            expect(ApiError.parse(early.body).code).toBe('not_triaged');
+
+            await classify(id).expect(200);
+            await send(`/tickets/${id}/triage/approve`).expect(200);
+            expect((await detail(id)).triage?.approvedBy).toBe('agent');
+
+            await correct(id, { priority: 'low' }).expect(200);
+            expect((await detail(id)).triage?.approvedBy).toBeNull();
+        });
+
+        it('lists only what still needs a person, with a quote for each', async () => {
+            const get = (query: string) =>
+                request(app.getHttpServer())
+                    .get(`/api/v1/tickets?pageSize=100${query}`)
+                    .auth(token, { type: 'bearer' })
+                    .expect(200);
+            const all = TicketListResponse.parse((await get('')).body);
+            const mine = TicketListResponse.parse((await get('&needsYou=true')).body);
+
+            expect(mine.total).toBeLessThan(all.total);
+            expect(mine.items.every((t) => !t.triage?.approvedBy)).toBe(true);
+            expect(mine.items.every((t) => t.status !== 'resolved')).toBe(true);
+            expect(mine.items[0].quote).not.toBeNull();
+        });
+
+        it('rejects a threshold outside the allowed range', async () => {
+            await send('/triage/autopilot', { minConfidence: 0.1 }).expect(400);
         });
     });
 });

@@ -8,32 +8,40 @@ import { errorMessage, Session } from '@opspilot/shared/ui';
     selector: 'ops-login',
     imports: [MatButtonModule],
     template: `
-        <h1>Sign in</h1>
-        <p>Pick a demo account. No password is needed.</p>
-        <p>All data here is synthetic. Do not enter real data.</p>
-        <div class="actions">
-            <button
-                matButton="filled"
-                type="button"
-                [disabled]="busy()"
-                (click)="enter('agent')"
-            >
-                Continue as Agent
-            </button>
-            <button
-                matButton="outlined"
-                type="button"
-                [disabled]="busy()"
-                (click)="enter('admin')"
-            >
-                Continue as Admin
-            </button>
-        </div>
-        @if (error()) {
-            <p class="error" role="alert">{{ error() }}</p>
-        }
+        <section class="card ops-glass">
+            <h1>Sign in</h1>
+            <p>Pick a demo account. No password is needed.</p>
+            <p>All data here is synthetic. Do not enter real data.</p>
+            <div class="actions">
+                <button
+                    matButton="filled"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="enter('agent')"
+                >
+                    Continue as Agent
+                </button>
+                <button
+                    matButton="outlined"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="enter('admin')"
+                >
+                    Continue as Admin
+                </button>
+            </div>
+            @if (error()) {
+                <p class="error" role="alert">{{ error() }}</p>
+            }
+        </section>
     `,
     styles: `
+        .card {
+            max-width: 420px;
+            margin: 40px auto;
+            padding: 8px 28px 28px;
+        }
+
         .actions {
             display: flex;
             flex-wrap: wrap;

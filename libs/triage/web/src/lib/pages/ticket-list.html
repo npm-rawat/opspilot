@@ -1,88 +1,254 @@
-<h1>Tickets</h1>
-
-<div class="filters">
-    <mat-form-field class="search" subscriptSizing="dynamic">
-        <mat-label>Search subject</mat-label>
-        <input
-            matInput
-            type="search"
-            maxlength="100"
-            #search
-            [value]="query().q ?? ''"
-            (change)="apply('q', search.value.trim())"
-        />
-    </mat-form-field>
-    @for (filter of filters; track filter.key) {
-    <mat-form-field subscriptSizing="dynamic">
-        <mat-label>{{ filter.name }}</mat-label>
-        <mat-select
-            [value]="query()[filter.key] ?? ''"
-            (selectionChange)="apply(filter.key, $event.value)"
-        >
-            <mat-option value="">All</mat-option>
-            @for (option of filter.options; track option.value) {
-            <mat-option [value]="option.value">{{ option.text }}</mat-option>
-            }
-        </mat-select>
-    </mat-form-field>
+@if (overview.hasValue()) { @if (overview.value(); as o) {
+<h1>
+    {{ greeting() }}
+    <em>{{ o.needsYou }} {{ o.needsYou === 1 ? 'ticket' : 'tickets' }}</em>
+    {{ o.needsYou === 1 ? 'needs' : 'need' }} you.@if (o.autopiloted) { Autopilot handled
+    {{ o.autopiloted }}.}
+</h1>
+<div class="mix" data-tour="mix">
+    @for (p of priorities(); track p.key) {
+    <button
+        type="button"
+        [class]="'p-' + p.key"
+        [style.flex-grow]="p.count || 0.1"
+        [class.dim]="query().priority && query().priority !== p.key"
+        [attr.aria-pressed]="query().priority === p.key"
+        [attr.aria-label]="p.name + ': ' + p.count"
+        [attr.data-label]="p.name + ' · ' + p.count"
+        (click)="apply('priority', query().priority === p.key ? '' : p.key)"
+    ></button>
     }
-    <mat-form-field subscriptSizing="dynamic">
-        <mat-label>Sort</mat-label>
-        <mat-select
-            [value]="query().sort"
-            (selectionChange)="apply('sort', $event.value)"
-        >
-            @for (option of sortOptions; track option.value) {
-            <mat-option [value]="option.value">{{ option.text }}</mat-option>
-            }
-        </mat-select>
-    </mat-form-field>
 </div>
-@if (filtered()) {
-<button matButton type="button" (click)="clear()">Clear filters</button>
+<div class="widgets" data-tour="widgets">
+    <section class="widget ops-glass ops-light">
+        <ops-autopilot-card
+            (click)="openFromCard($event, 'autopilot')"
+            [(limit)]="limit"
+            [overview]="o"
+            [busy]="busy()"
+            [mineOnly]="!!query().needsYou"
+            (engage)="engage()"
+            (toggleMine)="apply('needsYou', query().needsYou ? '' : 'true')"
+        />
+        <button
+            type="button"
+            class="expand"
+            aria-label="Open Autopilot details"
+            (click)="openWidget('autopilot')"
+        >
+            <ops-icon name="expand" />
+        </button>
+    </section>
+    <section class="widget ops-glass ops-light">
+        <ops-flight-routes
+            (click)="openFromCard($event, 'routes')"
+            [counts]="o.byTeam"
+            [selected]="query().team"
+            (pick)="apply('team', $event)"
+        />
+        <button
+            type="button"
+            class="expand"
+            aria-label="Open Flight routes details"
+            (click)="openWidget('routes')"
+        >
+            <ops-icon name="expand" />
+        </button>
+    </section>
+    <section class="widget ops-glass ops-light">
+        <ops-reply-runway
+            (click)="openFromCard($event, 'runway')"
+            [tickets]="o.runway"
+            [late]="o.late"
+            (details)="openWidget('runway')"
+        />
+        <button
+            type="button"
+            class="expand"
+            aria-label="Open Reply runway details"
+            (click)="openWidget('runway')"
+        >
+            <ops-icon name="expand" />
+        </button>
+    </section>
+</div>
+} } @else if (!overview.error()) {
+<ops-skeleton kind="overview" />
+} @else {
+<h1>Tickets</h1>
+<p class="notice ops-glass" role="alert">
+    The overview could not load. Check that the API is up to date and running.
+    <button class="ops-btn" type="button" (click)="overview.reload()">Try again</button>
+</p>
+} @if (overview.hasValue()) {
+<ops-side-rails
+    [overview]="overview.value()"
+    [query]="query()"
+    [busy]="busy()"
+    (show)="showOnly($event)"
+    (openTicket)="openTicket($event)"
+    (label)="labelNext()"
+/>
 }
 
-<div class="progress">
-    @if (tickets.isLoading()) {
-    <mat-progress-bar mode="indeterminate" aria-label="Loading tickets" />
+<div class="toolbar">
+    <div
+        class="views ops-glass"
+        role="group"
+        aria-label="View"
+        [class.second]="view() === 'board'"
+    >
+        <button
+            type="button"
+            [attr.aria-pressed]="view() === 'list'"
+            (click)="view.set('list')"
+        >
+            <ops-icon name="list" /> List
+        </button>
+        <button
+            type="button"
+            [attr.aria-pressed]="view() === 'board'"
+            (click)="view.set('board')"
+        >
+            <ops-icon name="board" /> Team board
+        </button>
+    </div>
+    @for (chip of chips(); track chip.key) {
+    <button
+        type="button"
+        class="ops-btn chip"
+        animate.enter="pop-in"
+        animate.leave="pop-out"
+        [attr.aria-label]="'Remove filter ' + chip.text"
+        (click)="apply(chip.key, '')"
+    >
+        {{ chip.text }} <ops-icon name="close" />
+    </button>
+    } @if (filtered()) {
+    <button
+        type="button"
+        class="ops-btn clear"
+        animate.enter="pop-in"
+        animate.leave="pop-out"
+        (click)="clearFilters()"
+    >
+        <ops-icon name="close" /> Clear filters
+    </button>
     }
+    <span class="grow"></span>
+    @for (filter of filters; track filter.key) {
+    <ops-dropdown
+        [label]="filter.name"
+        [options]="filter.options"
+        [value]="query()[filter.key]"
+        (pick)="apply(filter.key, $event)"
+    />
+    }
+    <ops-dropdown
+        label="Sort"
+        [options]="sortOptions"
+        [value]="query().sort"
+        (pick)="apply('sort', $event)"
+    />
+    <ops-lens-switch data-tour="lens" [on]="lens()" (toggled)="toggleLens()" />
 </div>
 
 @if (error()) {
 <p class="error" role="alert">{{ error() }}</p>
-<button matButton="outlined" type="button" (click)="tickets.reload()">Try again</button>
-} @else if (tickets.hasValue()) { @if (tickets.value(); as page) {
-<ul class="tickets">
-    @for (ticket of page.items; track ticket.id) {
-    <li>
-        <a [routerLink]="['tickets', ticket.id]" queryParamsHandling="preserve">
-            <span class="subject">{{ ticket.subject }}</span>
-            <span class="meta">
-                {{ ticket.customer.name }} · {{ ticket.createdAt | date: 'd MMM, h:mm a'
-                }}
-            </span>
-            <span class="chips">
-                <span class="chip status">{{ labelText(ticket.status) }}</span>
-                @if (ticket.triage; as triage) {
-                <span class="chip" [class]="'priority-' + triage.priority">
-                    {{ labelText(triage.priority) }}
-                </span>
-                <span class="chip">{{ labelText(triage.category) }}</span>
-                <span class="chip">{{ valueText('team', triage.team) }}</span>
-                }
-            </span>
-        </a>
-    </li>
-    } @empty {
-    <li class="empty">No tickets match these filters.</li>
+<button class="ops-btn" type="button" (click)="tickets.reload()">Try again</button>
+} @else {
+<div
+    class="stage"
+    data-tour="tickets"
+    [class.ops-busy]="busy()"
+    [class.out-next]="turn() === 'next' && !tickets.hasValue()"
+    [class.out-prev]="turn() === 'prev' && !tickets.hasValue()"
+    [style.--dx]="turn() === 'next' ? '60px' : turn() === 'prev' ? '-60px' : '0px'"
+    [style.--dy]="turn() === 'next' || turn() === 'prev' ? '0px' : '16px'"
+    [attr.aria-busy]="busy()"
+>
+    @if (shown().page; as page) { @if (view() === 'board') {
+    <div [class.from-right]="switched()">
+        <ops-team-board
+            [tickets]="page.items"
+            [lens]="lens()"
+            [shrinking]="turn() === 'shrink'"
+            (moved)="move($event)"
+        />
+    </div>
+    } @else {
+    <div [class.from-left]="switched()">
+        <ops-ticket-table
+            [tickets]="page.items"
+            [lens]="lens()"
+            [shrinking]="turn() === 'shrink'"
+            [selected]="selected()"
+            (toggled)="toggle($event)"
+            (edit)="edit($event)"
+        />
+    </div>
+    } @if (!tickets.hasValue() && turn() === 'grow') {
+    <ops-skeleton class="more" [kind]="view()" />
+    } } @else {
+    <ops-skeleton [kind]="view()" />
     }
-</ul>
-<mat-paginator
-    hidePageSize
-    aria-label="Ticket pages"
-    [length]="page.total"
-    [pageSize]="page.pageSize"
-    [pageIndex]="page.page - 1"
-    (page)="turnPage($event)"
+</div>
+@if (total() !== undefined) {
+<ops-pager
+    [page]="query().page"
+    [pageSize]="query().pageSize"
+    [total]="total()!"
+    (go)="turnPage($event)"
+    (sizeChange)="setPageSize($event)"
 />
-} }
+} } @if (selected().size) {
+<div class="bulk ops-glass" role="region" aria-label="Selected tickets">
+    <b>{{ selected().size }} selected</b>
+    <button type="button" class="ops-btn" [disabled]="busy()" (click)="approveSelected()">
+        <ops-icon name="check" /> Approve
+    </button>
+    <button
+        type="button"
+        class="ops-btn primary"
+        [disabled]="busy()"
+        (click)="classifySelected()"
+    >
+        <ops-icon name="spark" /> Triage with AI
+    </button>
+    <button
+        type="button"
+        class="ops-btn"
+        aria-label="Clear selection"
+        (click)="clearSelection()"
+    >
+        <ops-icon name="close" />
+    </button>
+</div>
+}
+
+<nav class="tabbar ops-glass" aria-label="Quick actions">
+    <button
+        type="button"
+        [attr.aria-pressed]="view() === 'list'"
+        (click)="view.set('list')"
+    >
+        <ops-icon name="list" /> Tickets
+    </button>
+    <button
+        type="button"
+        [attr.aria-pressed]="view() === 'board'"
+        (click)="view.set('board')"
+    >
+        <ops-icon name="board" /> Board
+    </button>
+    <button type="button" (click)="search()"><ops-icon name="search" /> Search</button>
+    <button type="button" [disabled]="busy()" (click)="engage()">
+        <ops-icon name="plane" /> Autopilot
+    </button>
+</nav>
+
+@if (touring()) {
+<ops-tour (done)="touring.set(false)" />
+}
+
+<router-outlet />

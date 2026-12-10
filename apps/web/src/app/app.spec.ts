@@ -11,9 +11,7 @@ describe('App', () => {
         });
         const fixture = TestBed.createComponent(App);
         await fixture.whenStable();
-        const links = (fixture.nativeElement as HTMLElement).querySelectorAll(
-            'mat-nav-list a',
-        );
+        const links = (fixture.nativeElement as HTMLElement).querySelectorAll('nav a');
         expect(links.length).toBe(moduleManifests.length);
         expect(links[0].getAttribute('href')).toBe('/triage');
     });

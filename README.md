@@ -65,14 +65,18 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Prefix `/api/v1`. Every route except health and sign-in needs `Authorization: Bearer <token>`.
 
-| Method and path             | Role   | Purpose                                      |
-| --------------------------- | ------ | -------------------------------------------- |
-| `GET /health`               | public | liveness                                     |
-| `POST /auth/demo`           | public | `{"role":"agent"}` or `"admin"`, returns JWT |
-| `GET /tickets`              | agent  | filtered, sorted, paged list                 |
-| `GET /tickets/:id`          | agent  | ticket, messages, current triage, last draft |
-| `POST /tickets/:id/triage`  | agent  | classify the ticket with the model           |
-| `PATCH /tickets/:id/triage` | agent  | correct labels, or label by hand             |
+| Method and path                    | Role   | Purpose                                          |
+| ---------------------------------- | ------ | ------------------------------------------------ |
+| `GET /health`                      | public | liveness                                         |
+| `POST /auth/demo`                  | public | `{"role":"agent"}` or `"admin"`, returns JWT     |
+| `GET /tickets`                     | agent  | filtered, sorted, paged list                     |
+| `GET /tickets/:id`                 | agent  | ticket, messages, current triage, last draft     |
+| `POST /tickets/:id/triage`         | agent  | classify the ticket with the model               |
+| `PATCH /tickets/:id/triage`        | agent  | correct labels, or label by hand                 |
+| `POST /tickets/:id/triage/approve` | agent  | accept the current labels                        |
+| `GET /triage/overview`             | agent  | counts, routes and reply runway for open tickets |
+| `POST /triage/autopilot`           | agent  | approve sure, non-urgent suggestions             |
+| `POST /triage/autopilot/undo`      | agent  | take approvals back                              |
 
 List parameters: `status`, `category`, `priority`, `team`, `q` (subject search), `page`,
 `pageSize` (up to 100) and `sort` (`-createdAt` default, `createdAt`, `-priority`, `priority`).
@@ -82,6 +86,20 @@ request carries an `x-request-id`, which is echoed in the response. Request and 
 are Zod schemas in `libs/shared/contracts` and `libs/triage/contracts`.
 
 Demo sign-in has no password by design: it only picks one of two demo accounts.
+
+## Autopilot
+
+The agent sets how sure the model must be (80 to 99%). Autopilot then approves the open
+tickets that meet it. Urgent tickets and hand-labelled tickets are always left to a person,
+and changing a label asks for approval again. First-reply times by priority are fixed in
+`libs/triage/contracts` (`REPLY_MINUTES`).
+
+## AI Lens
+
+AI Lens underlines the words of a ticket that say how bad the problem is. The model picks
+them while triaging (classify prompt v2). For tickets triaged without them, or when the
+quoted words are not really in the message, a keyword rule picks instead (`quoteFor` in the
+triage contracts).
 
 ## Classification
 

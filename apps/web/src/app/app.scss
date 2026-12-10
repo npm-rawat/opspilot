@@ -1,36 +1,121 @@
 :host {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
+    display: block;
 }
 
-.toolbar {
+.bar {
+    position: sticky;
+    top: 10px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
     gap: 8px;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    width: min(1120px, calc(100% - 20px));
+    box-sizing: border-box;
+    margin: 10px auto 0;
+    padding: 8px 12px 8px 18px;
+    border: 1px solid var(--ops-rim);
+    border-radius: 40px;
+    background: linear-gradient(135deg, var(--ops-glass), var(--ops-glass-2));
+    box-shadow:
+        inset 1px 1px 1px var(--ops-hi),
+        var(--ops-shadow);
+    backdrop-filter: blur(14px) saturate(160%);
 }
 
 .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
     color: inherit;
+    font-weight: 700;
     text-decoration: none;
+}
+
+.plane {
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(160deg, #32ade6, var(--ops-accent));
+    clip-path: polygon(100% 0, 0 40%, 42% 58%, 60% 100%);
+}
+
+nav a {
+    margin-left: 6px;
+    padding: 5px 12px;
+    border-radius: 30px;
+    color: var(--ops-muted);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+nav a.active {
+    background: var(--ops-tint);
+    color: var(--ops-accent);
 }
 
 .spacer {
     flex: 1;
 }
 
-.who {
-    font: var(--mat-sys-body-medium);
+.search {
+    min-width: 250px;
+    justify-content: flex-start;
+    color: var(--ops-muted);
+    font-weight: 500;
+
+    kbd {
+        margin-left: auto;
+    }
 }
 
-.container {
-    flex: 1;
+.round {
+    width: 38px;
+    height: 38px;
+    padding: 0;
 }
 
-.sidenav {
-    width: 240px;
+@media (max-width: 699.98px) {
+    .bar {
+        gap: 5px;
+        padding: 6px 8px 6px 14px;
+    }
+
+    .search {
+        min-width: 0;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        justify-content: center;
+
+        span,
+        kbd {
+            display: none;
+        }
+    }
+}
+
+.account {
+    display: flex;
+    border-radius: 50%;
+    text-decoration: none;
+}
+
+/* On narrow phones, sign out from Settings. */
+@media (max-width: 420px) {
+    nav,
+    .signout {
+        display: none;
+    }
 }
 
 .content {
-    max-width: 1080px;
-    padding: 16px;
+    max-width: 1160px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 22px 20px 110px;
+}
+
+@media (max-width: 599.98px) {
+    .content {
+        padding: 16px 12px 110px;
+    }
 }

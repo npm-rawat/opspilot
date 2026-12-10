@@ -1,0 +1,93 @@
+<ul class="ops-glass">
+    @for (ticket of tickets(); track ticket.id) {
+    <li
+        animate.enter="row-in"
+        [animate.leave]="shrinking() ? 'row-out' : ''"
+        [style.--i]="$index % 10"
+        [style.--r]="$count - 1 - $index"
+        [class.picked]="selected().has(ticket.id)"
+    >
+        <button
+            type="button"
+            class="check"
+            role="checkbox"
+            [attr.aria-checked]="selected().has(ticket.id)"
+            [attr.aria-label]="'Select ' + ticket.subject"
+            (click)="toggled.emit(ticket.id)"
+        >
+            @if (selected().has(ticket.id)) {
+            <ops-icon name="check" />
+            }
+        </button>
+        <ops-confidence-ring
+            [priority]="ticket.triage?.priority ?? null"
+            [confidence]="ticket.triage?.confidence ?? null"
+        />
+        <a
+            class="title"
+            [routerLink]="['tickets', ticket.id]"
+            queryParamsHandling="preserve"
+        >
+            <span class="subject">
+                <b>{{ ticket.subject }}</b>
+                @if (ticket.triage?.approvedBy; as by) {
+                <span class="flown">
+                    <ops-icon [name]="by === 'autopilot' ? 'plane' : 'check'" />
+                    {{ by === 'autopilot' ? 'Autopilot' : 'Approved' }}
+                </span>
+                } @else if (ticket.status === 'resolved') {
+                <span class="flown resolved">Resolved</span>
+                }
+            </span>
+            @if (lens() && ticket.triage && ticket.quote; as quote) {
+            <small>
+                <span
+                    class="typed"
+                    [style.--row]="$index < 8 ? $index : 8"
+                    [style.--chars]="
+                        quote.before.length + quote.mark.length + quote.after.length
+                    "
+                    >“@if (quote.mark) {<mark>{{ quote.mark }}</mark>{{ quote.after }}}
+                    @else {{{ quote.before }}}”</span
+                >
+            </small>
+            } @else {
+            <small>{{ ticket.customer.name }} · {{ labelText(ticket.channel) }}</small>
+            }
+        </a>
+        <span class="ops-pill category">
+            @if (ticket.triage; as triage) {
+            <mat-icon
+                aria-hidden="true"
+                [style.color]="categories[triage.category].color"
+            >
+                {{ categories[triage.category].icon }}
+            </mat-icon>
+            {{ labelText(triage.category) }} } @else {
+            <mat-icon aria-hidden="true">help_outline</mat-icon>
+            No category }
+        </span>
+        <ops-dropdown
+            class="priority"
+            label="Priority"
+            placeholder="Priority"
+            [compact]="true"
+            [options]="priorities"
+            [value]="ticket.triage?.priority"
+            (pick)="edit.emit({ ticket, key: 'priority', value: $event })"
+        />
+        <ops-dropdown
+            class="team"
+            label="Team"
+            placeholder="Team"
+            [compact]="true"
+            [options]="teams"
+            [value]="ticket.triage?.team"
+            (pick)="edit.emit({ ticket, key: 'team', value: $event })"
+        />
+        <span class="age ops-muted">{{ age(ticket.createdAt) }}</span>
+    </li>
+    } @empty {
+    <li class="empty ops-muted">No tickets here. Remove a filter above.</li>
+    }
+</ul>

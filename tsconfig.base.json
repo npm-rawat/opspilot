@@ -26,6 +26,7 @@
             "@opspilot/shared/api-core": ["./libs/shared/api-core/src/index.ts"],
             "@opspilot/triage/api": ["./libs/triage/api/src/index.ts"],
             "@opspilot/shared/ui": ["./libs/shared/ui/src/index.ts"],
+            "@opspilot/shared/ui/dropdown": ["./libs/shared/ui/src/dropdown.ts"],
             "@opspilot/triage/web": ["./libs/triage/web/src/index.ts"]
         }
     },

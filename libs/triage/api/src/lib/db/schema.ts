@@ -7,6 +7,7 @@ import {
     users,
 } from '@opspilot/shared/db/schema';
 import {
+    ApprovalSource,
     Category,
     Channel,
     DraftStatus,
@@ -38,6 +39,10 @@ export const ticketCategory = pgEnum('ticket_category', enumValues(Category.opti
 /** Enum order is the sort order: low to urgent. */
 export const ticketPriority = pgEnum('ticket_priority', enumValues(Priority.options));
 export const ticketSentiment = pgEnum('ticket_sentiment', enumValues(Sentiment.options));
+export const approvalSource = pgEnum(
+    'approval_source',
+    enumValues(ApprovalSource.options),
+);
 export const draftStatus = pgEnum('draft_status', enumValues(DraftStatus.options));
 export const reviewAction = pgEnum('review_action', enumValues(ReviewAction.options));
 
@@ -97,9 +102,13 @@ export const triageResults = pgTable(
             .references(() => teams.id),
         summary: text('summary').notNull(),
         confidence: real('confidence'),
+        /** The customer's words the model picked as the telling ones. */
+        highlight: text('highlight'),
         isCurrent: boolean('is_current').notNull().default(true),
         /** Agent corrections to the suggested labels. */
         overrides: jsonb('overrides'),
+        approvedBy: approvalSource('approved_by'),
+        approvedAt: timestamp('approved_at', { withTimezone: true }),
         createdAt: createdAt(),
     },
     (table) => [

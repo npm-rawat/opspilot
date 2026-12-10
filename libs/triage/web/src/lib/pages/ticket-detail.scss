@@ -1,53 +1,171 @@
-.progress {
-    height: 4px;
-    margin: 8px 0;
+/* A side panel on wide screens, a bottom sheet on phones. */
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: #0a0a2052;
+    animation: fade 0.22s var(--ops-ios);
+}
+
+.sheet {
+    position: fixed;
+    z-index: 31;
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+    box-sizing: border-box;
+    width: min(520px, calc(100% - 20px));
+    overflow: auto;
+    padding: 20px 22px;
+    border: 1px solid var(--ops-rim);
+    border-radius: 38px;
+    background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--ops-panel) 97%, #ff7ab6),
+        color-mix(in srgb, var(--ops-panel) 95%, #4fc3ff)
+    );
+    box-shadow: -24px 0 60px #0004;
+    animation: slide-in 0.25s var(--ops-ios);
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes slide-in {
+    from {
+        transform: translateX(112%);
+    }
+}
+
+@keyframes slide-up {
+    from {
+        transform: translateY(108%);
+    }
+}
+
+:host(.closing) {
+    pointer-events: none;
+
+    .scrim {
+        animation: fade-out 0.22s ease-in forwards;
+    }
+
+    .sheet {
+        animation: slide-out 0.22s ease-in forwards;
+    }
+}
+
+@keyframes fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes slide-out {
+    to {
+        opacity: 0;
+        transform: translateX(60%);
+    }
+}
+
+@keyframes slide-down {
+    to {
+        opacity: 0;
+        transform: translateY(60%);
+    }
+}
+
+ops-skeleton {
+    margin-top: 14px;
 }
 
 .error {
     color: var(--mat-sys-error);
 }
 
-h1 {
-    overflow-wrap: anywhere;
-}
+.top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0 14px;
 
-.meta {
-    font: var(--mat-sys-body-medium);
-    color: var(--mat-sys-on-surface-variant);
-    overflow-wrap: anywhere;
-}
-
-/* Thread beside the triage panel; stacked when there is no room. */
-.columns {
-    display: grid;
-    gap: 16px;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-}
-
-@media (min-width: 960px) {
-    .columns {
-        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    p {
+        margin: 2px 0 0;
     }
 }
 
-article {
-    padding: 12px;
-    margin-bottom: 8px;
-    border-radius: 8px;
-    background: var(--mat-sys-surface-container);
-}
-
-article.agent {
-    background: var(--mat-sys-secondary-container);
-}
-
-article p {
+h1 {
     margin: 0;
+    font-size: 19px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.quote {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 16px;
+    padding: 15px;
+    border-radius: 22px;
+    background: var(--ops-soft);
+    line-height: 1.75;
 }
 
 .body {
-    margin-top: 8px;
+    margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+
+    & + & {
+        margin-top: 10px;
+    }
+}
+
+mark {
+    padding: 0 2px;
+    border-bottom: 2px solid var(--ops-accent);
+    background: var(--ops-tint);
+    color: var(--ops-text);
+}
+
+.note {
+    align-self: center;
+    padding-left: 10px;
+    border-left: 2px solid var(--ops-accent);
+    color: var(--ops-muted);
+    font-size: 12px;
+    line-height: 1.5;
+
+    b {
+        display: block;
+        color: var(--ops-accent);
+    }
+
+    b ~ b {
+        margin-top: 8px;
+    }
+}
+
+@media (max-width: 699.98px) {
+    .sheet {
+        top: 8vh;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        border-radius: 36px 36px 0 0;
+        animation-name: slide-up;
+    }
+
+    :host(.closing) .sheet {
+        animation-name: slide-down;
+    }
+}
+
+@media (max-width: 559.98px) {
+    .quote {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

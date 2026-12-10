@@ -30,6 +30,7 @@ export class Session {
     private readonly current = signal(restore());
 
     readonly user = computed(() => this.current()?.user ?? null);
+    readonly expiresAt = computed(() => this.current()?.expiresAt ?? null);
 
     /** Null when signed out or expired. */
     token(): string | null {

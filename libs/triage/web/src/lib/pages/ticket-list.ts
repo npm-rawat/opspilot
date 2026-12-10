@@ -1,15 +1,51 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatPaginatorModule, type PageEvent } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { errorMessage } from '@opspilot/shared/ui';
-import { TicketListQuery } from '@opspilot/triage/contracts';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    effect,
+    ElementRef,
+    inject,
+    linkedSignal,
+    signal,
+} from '@angular/core';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import {
+    errorMessage,
+    Icon,
+    Preferences,
+    ShellActions,
+    Theme,
+} from '@opspilot/shared/ui';
+import { Dropdown } from '@opspilot/shared/ui/dropdown';
+import {
+    Priority,
+    TEAM_NAMES,
+    TicketListQuery,
+    type TicketListResponse,
+    type TriageCorrection,
+} from '@opspilot/triage/contracts';
+import { concatMap, from, type Observable, toArray } from 'rxjs';
+import { AutopilotCard } from '../components/autopilot-card';
+import { type Command, CommandPalette } from '../components/command-palette';
+import { FlightRoutes } from '../components/flight-routes';
+import { Pager } from '../components/pager';
+import { LensSwitch } from '../components/lens-switch';
+import { ReplyRunway } from '../components/reply-runway';
+import { SideRails } from '../components/side-rails';
+import { Skeleton } from '../components/skeleton';
+import { TeamBoard, type TeamMove } from '../components/team-board';
+import { type LabelEdit, TicketTable } from '../components/ticket-table';
+import { Tour } from '../components/tour';
+import {
+    type Widget,
+    type WidgetData,
+    WidgetDetail,
+    type WidgetPick,
+} from '../components/widget-detail';
 import { LABEL_FIELDS, labelText, STATUS_OPTIONS, valueText } from '../data/labels';
 import { TicketsApi } from '../data/tickets-api';
 
@@ -20,68 +56,453 @@ const SORT_OPTIONS = [
     { value: 'priority', text: 'Lowest priority' },
 ];
 
+const FILTERS = [
+    { key: 'status' as const, name: 'Status', options: STATUS_OPTIONS },
+    ...LABEL_FIELDS.filter((field) => field.key === 'category'),
+].map(({ key, name, options }) => ({
+    key,
+    name,
+    options: [{ value: '', text: 'All' }, ...options],
+}));
+
+const count = (n: number) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
+
 @Component({
     selector: 'ops-ticket-list',
     imports: [
-        DatePipe,
-        RouterLink,
-        MatButtonModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatPaginatorModule,
-        MatProgressBarModule,
-        MatSelectModule,
+        RouterOutlet,
+        SideRails,
+        Skeleton,
+        Icon,
+        AutopilotCard,
+        Dropdown,
+        FlightRoutes,
+        Pager,
+        LensSwitch,
+        ReplyRunway,
+        TeamBoard,
+        TicketTable,
+        Tour,
     ],
     templateUrl: './ticket-list.html',
     styleUrl: './ticket-list.scss',
+    host: {
+        '(document:keydown)': 'shortcut($event)',
+        '[class.on-board]': "view() === 'board'",
+    },
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketList {
     private readonly api = inject(TicketsApi);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
+    private readonly dialog = inject(MatDialog);
+    private readonly snackBar = inject(MatSnackBar);
+    private readonly theme = inject(Theme);
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    protected readonly preferences = inject(Preferences);
     private readonly params = toSignal(this.route.queryParams, {
         initialValue: this.route.snapshot.queryParams,
     });
 
     /** The URL holds the filters, so a view can be bookmarked and survives reload. */
     protected readonly query = computed(() => {
-        const parsed = TicketListQuery.safeParse(this.params());
-        return parsed.success ? parsed.data : TicketListQuery.parse({});
+        const { pageSize, sort } = this.preferences.settings();
+        const parsed = TicketListQuery.safeParse({ pageSize, sort, ...this.params() });
+        return parsed.success ? parsed.data : TicketListQuery.parse({ pageSize, sort });
     });
     protected readonly tickets = rxResource({
         params: () => this.query(),
         stream: ({ params }) => this.api.list(params),
     });
+    /** The last count that loaded, so the pager stays put while a page loads. */
+    protected readonly total = linkedSignal<number | undefined, number | undefined>({
+        source: () => (this.tickets.hasValue() ? this.tickets.value().total : undefined),
+        computation: (total, previous) => total ?? previous?.value,
+    });
+    /**
+     * The tickets on screen. While only the page or its size changes, the old rows
+     * stay until the new ones arrive, so they can move instead of blinking.
+     */
+    protected readonly shown = linkedSignal<
+        { loaded: TicketListResponse | undefined; filters: string },
+        { page: TicketListResponse | undefined; filters: string }
+    >({
+        source: () => {
+            const { page: _, pageSize: __, ...filters } = this.query();
+            const loaded = this.tickets.hasValue() ? this.tickets.value() : undefined;
+            return { loaded, filters: JSON.stringify(filters) };
+        },
+        computation: ({ loaded, filters }, previous) => {
+            if (loaded) return { page: loaded, filters };
+            const before = previous?.value;
+            return {
+                page: before?.filters === filters ? before.page : undefined,
+                filters,
+            };
+        },
+    });
+    /** What the person just did to the list, which decides how rows move. */
+    protected readonly turn = signal<'next' | 'prev' | 'grow' | 'shrink' | null>(null);
+    protected readonly overview = rxResource({ stream: () => this.api.overview() });
     protected readonly error = computed(() => {
         const error = this.tickets.error();
         // The resource wraps an HTTP error, which is not an `Error` instance.
         return error ? errorMessage(error.cause ?? error) : '';
     });
-
-    protected readonly filters = [
-        { key: 'status' as const, name: 'Status', options: STATUS_OPTIONS },
-        ...LABEL_FIELDS.filter((field) => field.key !== 'sentiment'),
-    ];
-    protected readonly sortOptions = SORT_OPTIONS;
-    protected readonly labelText = labelText;
-    protected readonly valueText = valueText;
-    protected readonly filtered = computed(() => {
-        const { status, category, priority, team, q } = this.query();
-        return Boolean(status || category || priority || team || q);
+    protected readonly view = signal<'list' | 'board'>(this.preferences.settings().view);
+    /** True once the view has been switched, so the first render does not slide. */
+    protected readonly switched = linkedSignal<'list' | 'board', boolean>({
+        source: this.view,
+        computation: (_, previous) => previous !== undefined,
     });
+    protected readonly busy = signal(false);
+    protected readonly lens = signal(this.preferences.settings().lens);
+    protected readonly touring = signal(false);
+    /** The confidence autopilot needs, in percent. */
+    protected readonly limit = signal(this.preferences.settings().autopilotLimit);
+    /** Selected ticket ids; a new page or filter starts empty. */
+    protected readonly selected = linkedSignal<unknown, ReadonlySet<string>>({
+        source: this.query,
+        computation: () => new Set<string>(),
+    });
+
+    protected readonly priorities = computed(() => {
+        if (!this.overview.hasValue()) return [];
+        const counts = this.overview.value().byPriority;
+        return [...Priority.options]
+            .reverse()
+            .map((key) => ({ key, name: labelText(key), count: counts[key] }));
+    });
+    protected readonly greeting = computed(() => {
+        const hour = new Date().getHours();
+        const time = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+        const name = this.preferences.profile().name.trim().split(' ')[0];
+        return name ? `Good ${time}, ${name}.` : `Good ${time}.`;
+    });
+
+    /** Filters set from the widgets or search, shown as removable chips. */
+    protected readonly chips = computed(() => {
+        const { priority, team, needsYou, q } = this.query();
+        return [
+            priority && { key: 'priority', text: labelText(priority) },
+            team && { key: 'team', text: TEAM_NAMES[team] },
+            needsYou && { key: 'needsYou', text: 'Needs you' },
+            q && { key: 'q', text: `“${q}”` },
+        ].filter((chip) => !!chip);
+    });
+
+    protected readonly filtered = computed(() => {
+        const { status, category } = this.query();
+        return Boolean(status || category || this.chips().length);
+    });
+
+    protected readonly filters = FILTERS;
+    protected readonly sortOptions = SORT_OPTIONS;
+
+    constructor() {
+        // Once the rows have moved, later changes to the list are ordinary again.
+        effect((onCleanup) => {
+            if (!this.turn() || !this.tickets.hasValue()) return;
+            const timer = setTimeout(() => this.turn.set(null), 700);
+            onCleanup(() => clearTimeout(timer));
+        });
+        this.api.changed.pipe(takeUntilDestroyed()).subscribe(() => {
+            this.tickets.reload();
+            this.overview.reload();
+        });
+        const shell = inject(ShellActions);
+        shell.available.set(true);
+        const destroy = inject(DestroyRef);
+        destroy.onDestroy(() => shell.available.set(false));
+        this.followPointer(this.host, destroy);
+        shell.requested.pipe(takeUntilDestroyed()).subscribe((action) => {
+            if (action === 'search') this.search();
+            else this.touring.set(true);
+        });
+    }
 
     /** Changing a filter goes back to the first page. */
     protected apply(key: string, value: string): void {
+        this.turn.set(null);
         this.navigate({ [key]: value || null, page: null });
     }
 
-    protected turnPage({ pageIndex }: PageEvent): void {
-        this.navigate({ page: pageIndex ? pageIndex + 1 : null });
+    /** One of the side panel's views: its filter replaces the current ones. */
+    protected showOnly(filter: Record<string, string>): void {
+        this.turn.set(null);
+        this.navigate({
+            status: null,
+            category: null,
+            priority: null,
+            team: null,
+            needsYou: null,
+            q: null,
+            page: null,
+            ...filter,
+        });
     }
 
-    protected clear(): void {
-        void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    /** Removes every filter; the sort and page size stay. */
+    protected clearFilters(): void {
+        this.turn.set(null);
+        this.navigate({
+            status: null,
+            category: null,
+            priority: null,
+            team: null,
+            needsYou: null,
+            q: null,
+            page: null,
+        });
+    }
+
+    protected turnPage(page: number): void {
+        this.turn.set(page > this.query().page ? 'next' : 'prev');
+        this.navigate({ page: page > 1 ? page : null });
+        this.showListTop();
+    }
+
+    /**
+     * Jumps to the top of the list, if it has scrolled out of sight, so the new
+     * page is seen sliding in. A smooth scroll is cancelled when the rows swap.
+     */
+    private showListTop(): void {
+        const toolbar = this.host.querySelector('.toolbar');
+        if (toolbar && toolbar.getBoundingClientRect().top < 0) {
+            toolbar.scrollIntoView?.();
+        }
+    }
+
+    /** Starts again from the first page; the usual size stays out of the URL. */
+    protected setPageSize(size: number): void {
+        const { page, pageSize } = this.query();
+        // From a later page the rows are all different: that is a page change.
+        this.turn.set(page > 1 ? 'prev' : size < pageSize ? 'shrink' : 'grow');
+        const usual = this.preferences.settings().pageSize;
+        this.navigate({ pageSize: size === usual ? null : size, page: null });
+    }
+
+    protected toggleLens(): void {
+        this.lens.update((on) => !on);
+    }
+
+    protected toggle(id: string): void {
+        this.selected.update((before) => {
+            const next = new Set(before);
+            if (!next.delete(id)) next.add(id);
+            return next;
+        });
+    }
+
+    protected clearSelection(): void {
+        this.selected.set(new Set());
+    }
+
+    /**
+     * Listens outside Angular's templates, so moving the mouse never re-renders,
+     * and does at most one update a frame. Off on slower devices.
+     */
+    private followPointer(host: HTMLElement, destroy: DestroyRef): void {
+        let frame = 0;
+        const move = (event: PointerEvent) => {
+            if (frame || this.preferences.motion() !== 'full') return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                this.light(event);
+            });
+        };
+        host.addEventListener('pointermove', move, { passive: true });
+        destroy.onDestroy(() => {
+            host.removeEventListener('pointermove', move);
+            cancelAnimationFrame(frame);
+        });
+    }
+
+    /** Moves the light on the glass card under the pointer. */
+    private light(event: PointerEvent): void {
+        const card = (event.target as HTMLElement).closest?.<HTMLElement>('.ops-light');
+        if (!card) return;
+        const box = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+        card.style.setProperty('--my', `${event.clientY - box.top}px`);
+    }
+
+    /** A click on a widget's empty space opens it; its own controls keep working. */
+    protected openFromCard(event: Event, widget: Widget): void {
+        const target = event.target as HTMLElement;
+        if (!target.closest('button, a, input, label')) this.openWidget(widget);
+    }
+
+    protected openWidget(widget: Widget): void {
+        if (!this.overview.hasValue()) return;
+        this.dialog
+            .open<WidgetDetail, WidgetData, WidgetPick>(WidgetDetail, {
+                data: { widget, overview: this.overview.value() },
+                width: 'min(640px, 94vw)',
+                ariaLabel: 'Widget details',
+            })
+            .afterClosed()
+            .subscribe((pick) => {
+                if (!pick) return;
+                if ('team' in pick) this.apply('team', pick.team);
+                else this.openTicket(pick.ticketId);
+            });
+    }
+
+    protected engage(): void {
+        this.run(this.api.engage(this.limit() / 100), ({ ticketIds }) => {
+            const message = `Autopilot approved ${count(ticketIds.length)}`;
+            this.notify(message, ticketIds.length ? () => this.undo(ticketIds) : null);
+        });
+    }
+
+    /** One ticket at a time, to stay inside the free tier's rate limit. */
+    protected classify(ids: string[]): void {
+        if (!ids.length) return this.notify('Every ticket already has labels');
+        this.run(
+            from(ids).pipe(
+                concatMap((id) => this.api.classify(id)),
+                toArray(),
+            ),
+            (done) => {
+                this.clearSelection();
+                this.notify(`AI labelled ${count(done.length)}`);
+            },
+        );
+    }
+
+    protected labelNext(): void {
+        this.classify(this.overview.value()?.nextUnlabelled ?? []);
+    }
+
+    protected classifySelected(): void {
+        this.classify([...this.selected()]);
+    }
+
+    protected approveSelected(): void {
+        const ids = (this.tickets.value()?.items ?? [])
+            .filter((t) => this.selected().has(t.id) && t.triage && !t.triage.approvedBy)
+            .map((t) => t.id);
+        if (!ids.length) return this.notify('Nothing selected is waiting for approval');
+        this.run(
+            from(ids).pipe(
+                concatMap((id) => this.api.approve(id)),
+                toArray(),
+            ),
+            () => {
+                this.clearSelection();
+                this.notify(`Approved ${count(ids.length)}`, () => this.undo(ids));
+            },
+        );
+    }
+
+    protected edit({ ticket, key, value }: LabelEdit, quiet = false): void {
+        const before = ticket.triage;
+        if (!before) {
+            this.openTicket(ticket.id);
+            return this.notify('No labels yet: run AI triage or choose all four');
+        }
+        if (before[key] === value) return;
+        const set = (to: string) =>
+            this.api.correct(ticket.id, { [key]: to } as TriageCorrection);
+        this.run(
+            set(value),
+            () =>
+                this.notify(`${labelText(key)} set to ${valueText(key, value)}`, () =>
+                    this.run(set(before[key]), () => null),
+                ),
+            quiet,
+        );
+    }
+
+    protected move({ ticketId, team }: TeamMove): void {
+        const ticket = this.tickets.value()?.items.find((t) => t.id === ticketId);
+        if (ticket) this.edit({ ticket, key: 'team', value: team }, true);
+    }
+
+    protected search(): void {
+        if (this.dialog.openDialogs.length) return;
+        this.dialog
+            .open<CommandPalette, void, Command>(CommandPalette, {
+                width: 'min(560px, 94vw)',
+                position: { top: '12vh' },
+                ariaLabel: 'Search and commands',
+            })
+            .afterClosed()
+            .subscribe((command) => {
+                if (command) this.perform(command);
+            });
+    }
+
+    protected shortcut(event: KeyboardEvent): void {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            this.search();
+        }
+    }
+
+    private perform(command: Command): void {
+        switch (command.action) {
+            case 'open':
+                return this.openTicket(command.ticketId);
+            case 'filter':
+                return this.apply('q', command.q);
+            case 'engage':
+                return this.engage();
+            case 'label':
+                return this.labelNext();
+            case 'settings':
+                void this.router.navigate(['/settings']);
+                return;
+            case 'theme':
+                return this.theme.toggle();
+            case 'tour':
+                return this.touring.set(true);
+            default:
+                this.view.set(command.action);
+        }
+    }
+
+    protected openTicket(ticketId: string): void {
+        void this.router.navigate(['tickets', ticketId], {
+            relativeTo: this.route,
+            queryParamsHandling: 'preserve',
+        });
+    }
+
+    private undo(ticketIds: string[]): void {
+        this.run(this.api.undoApprovals(ticketIds), () => this.notify('Undone'));
+    }
+
+    private run<T>(
+        request: Observable<T>,
+        then: (result: T) => void,
+        quiet = false,
+    ): void {
+        if (!quiet) this.busy.set(true);
+        request.subscribe({
+            next: (result) => {
+                this.busy.set(false);
+                then(result);
+            },
+            error: (error: unknown) => {
+                this.busy.set(false);
+                this.notify(errorMessage(error));
+                // Part of a batch may have gone through.
+                this.tickets.reload();
+                this.overview.reload();
+            },
+        });
+    }
+
+    private notify(message: string, undo: (() => void) | null = null): void {
+        const ref = this.snackBar.open(message, undo ? 'Undo' : 'OK', {
+            duration: 6000,
+            verticalPosition: 'top',
+            panelClass: 'ops-island',
+        });
+        if (undo) ref.onAction().subscribe(undo);
     }
 
     private navigate(queryParams: Record<string, string | number | null>): void {

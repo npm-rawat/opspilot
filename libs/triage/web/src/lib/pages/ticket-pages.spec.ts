@@ -1,11 +1,14 @@
+import { Dropdown } from '@opspilot/shared/ui/dropdown';
 import { provideHttpClient } from '@angular/common/http';
 import {
     HttpTestingController,
     provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import type { TicketDetail } from '@opspilot/triage/contracts';
+import type { TicketDetail, TriageOverview } from '@opspilot/triage/contracts';
+import { TriagePanel } from '../components/triage-panel';
 import { TicketDetailPage } from './ticket-detail';
 import { TicketList } from './ticket-list';
 
@@ -46,8 +49,28 @@ const triaged: TicketDetail = {
         summary: 'Comments cannot be saved.',
         confidence: 0.9,
         overrides: null,
+        approvedBy: null,
         createdAt: '2026-12-01T10:01:00.000Z',
     },
+};
+
+const overview: TriageOverview = {
+    open: 1,
+    needsYou: 1,
+    autopiloted: 0,
+    unlabelled: 0,
+    nextUnlabelled: [],
+    byPriority: { low: 0, medium: 0, high: 1, urgent: 0 },
+    byTeam: {
+        billing: 0,
+        identity: 0,
+        engineering: 1,
+        integrations: 0,
+        customer_success: 0,
+    },
+    candidates: [0.95],
+    late: { low: 0, medium: 0, high: 1, urgent: 0 },
+    runway: [],
 };
 
 describe('ticket pages', () => {
@@ -85,16 +108,49 @@ describe('ticket pages', () => {
                 {
                     ...triaged,
                     customer: { id: ticket.customer.id, name: 'Asha Verma', plan: 'pro' },
+                    quote: {
+                        before: '',
+                        mark: 'The save button does nothing',
+                        after: '.',
+                    },
                 },
             ],
             page: 1,
             pageSize: 20,
             total: 1,
         });
+        http.expectOne('/api/v1/triage/overview').flush(overview);
         await fixture.whenStable();
 
         expect(text(fixture.nativeElement)).toContain('Cannot save comments');
         expect(text(fixture.nativeElement)).toContain('Engineering');
+        expect(text(fixture.nativeElement)).toContain('1 ticket');
+        expect(text(fixture.nativeElement)).toContain('+1 late');
+        expect(text(fixture.nativeElement)).not.toContain('The save button does nothing');
+
+        button(fixture.nativeElement, 'AI Lens').click();
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('mark')?.textContent).toBe(
+            'The save button does nothing',
+        );
+    });
+
+    it('engages autopilot at the chosen threshold and reloads', async () => {
+        const fixture = TestBed.createComponent(TicketList);
+        TestBed.tick();
+        const page = { items: [], page: 1, pageSize: 20, total: 0 };
+        http.expectOne((r) => r.url === '/api/v1/tickets').flush(page);
+        http.expectOne('/api/v1/triage/overview').flush(overview);
+        await fixture.whenStable();
+
+        button(fixture.nativeElement, 'Engage autopilot').click();
+        const call = http.expectOne('/api/v1/triage/autopilot');
+        expect(call.request.body).toEqual({ minConfidence: 0.9 });
+        call.flush({ ticketIds: [ticket.id] });
+        TestBed.tick();
+        http.expectOne((r) => r.url === '/api/v1/tickets').flush(page);
+        http.expectOne('/api/v1/triage/overview').flush(overview);
+        await fixture.whenStable();
     });
 
     it('shows why the list could not load', async () => {
@@ -104,6 +160,7 @@ describe('ticket pages', () => {
             { code: 'boom', message: 'Database is down', requestId: 'r' },
             { status: 500, statusText: 'Server Error' },
         );
+        http.expectOne('/api/v1/triage/overview').flush(overview);
         await fixture.whenStable();
 
         expect(text(fixture.nativeElement)).toContain('Database is down');
@@ -117,7 +174,7 @@ describe('ticket pages', () => {
         await fixture.whenStable();
         const page = fixture.nativeElement as HTMLElement;
         expect(text(page)).toContain('The save button does nothing.');
-        expect(button(page, 'Save labels').disabled).toBe(true);
+        expect(text(page)).toContain('choose all four');
 
         button(page, 'Run AI triage').click();
         const call = http.expectOne(`/api/v1/tickets/${ticket.id}/triage`);
@@ -128,6 +185,23 @@ describe('ticket pages', () => {
         expect(text(page)).toContain('Comments cannot be saved.');
         expect(text(page)).toContain('confidence');
         expect(button(page, 'Run AI triage again').disabled).toBe(false);
+    });
+
+    it('saves a changed label as soon as it is picked', async () => {
+        const fixture = TestBed.createComponent(TicketDetailPage);
+        fixture.componentRef.setInput('id', ticket.id);
+        TestBed.tick();
+        http.expectOne(`/api/v1/tickets/${ticket.id}`).flush(triaged);
+        await fixture.whenStable();
+
+        const panel = fixture.debugElement.query(By.directive(TriagePanel));
+        const dropdowns = panel.queryAll(By.directive(Dropdown));
+        (dropdowns[1].componentInstance as Dropdown).pick.emit('low');
+
+        const call = http.expectOne(`/api/v1/tickets/${ticket.id}/triage`);
+        expect(call.request.method).toBe('PATCH');
+        expect(call.request.body).toEqual({ priority: 'low' });
+        call.flush(triaged);
     });
 
     it('explains a failed classification and reloads the ticket', async () => {

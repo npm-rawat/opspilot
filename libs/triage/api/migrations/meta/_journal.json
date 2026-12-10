@@ -8,6 +8,20 @@
       "when": 1796247018729,
       "tag": "0000_dapper_eddie_brock",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796850457842,
+      "tag": "0001_stale_sage",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796862153493,
+      "tag": "0002_safe_wrecker",
+      "breakpoints": true
     }
   ]
 }

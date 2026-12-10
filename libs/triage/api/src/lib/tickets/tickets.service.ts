@@ -1,15 +1,28 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ApiException } from '@opspilot/shared/api-core';
 import { customers, DATABASE, type Database } from '@opspilot/shared/db';
-import type {
-    LabelOverrides,
-    TicketDetail,
-    TicketListQuery,
-    TicketListResponse,
-    TicketSort,
-    TriageResult,
+import {
+    quoteFor,
+    type LabelOverrides,
+    type TicketDetail,
+    type TicketListQuery,
+    type TicketListResponse,
+    type TicketSort,
+    type TriageResult,
 } from '@opspilot/triage/contracts';
-import { and, asc, count, desc, eq, ilike, type SQL, sql } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    count,
+    desc,
+    eq,
+    ilike,
+    inArray,
+    isNull,
+    ne,
+    type SQL,
+    sql,
+} from 'drizzle-orm';
 import { drafts, ticketMessages, tickets, triageResults } from '../db/schema';
 
 const currentTriage = and(
@@ -32,8 +45,10 @@ const ORDER: Readonly<Record<TicketSort, SQL[]>> = {
 const escapeLike = (term: string) => term.replace(/[\\%_]/g, '\\$&');
 
 function filters(query: TicketListQuery): SQL | undefined {
-    const { status, category, priority, team, q } = query;
+    const { status, category, priority, team, needsYou, q } = query;
     return and(
+        needsYou && ne(tickets.status, 'resolved'),
+        needsYou && isNull(triageResults.approvedBy),
         status && eq(tickets.status, status),
         category && eq(triageResults.category, category),
         priority && eq(triageResults.priority, priority),
@@ -55,8 +70,10 @@ function toTriage(row: TriageRow): TriageResult {
         sentiment: row.sentiment,
         team: row.teamId as TriageResult['team'],
         summary: row.summary,
+        highlight: row.highlight,
         confidence: row.confidence,
         overrides: row.overrides as LabelOverrides | null,
+        approvedBy: row.approvedBy,
         createdAt: row.createdAt.toISOString(),
     };
 }
@@ -95,21 +112,47 @@ export class TicketsService {
                 .where(where),
         ]);
 
+        const firstMessages = await this.firstMessages(rows.map((r) => r.ticket.id));
+
         return {
             items: rows.map(({ ticket, customer, triage }) => ({
                 ...toTicket(ticket),
+                quote: quoteFor(firstMessages.get(ticket.id) ?? '', triage?.highlight),
                 customer: { id: customer.id, name: customer.name, plan: customer.plan },
                 triage: triage && {
                     category: triage.category,
                     priority: triage.priority,
                     sentiment: triage.sentiment,
                     team: toTriage(triage).team,
+                    confidence: triage.confidence,
+                    approvedBy: triage.approvedBy,
+                    summary: triage.summary,
                 },
             })),
             page: query.page,
             pageSize: query.pageSize,
             total,
         };
+    }
+
+    /** The customer's first message on each of these tickets. */
+    private async firstMessages(ids: string[]): Promise<Map<string, string>> {
+        const first = new Map<string, string>();
+        if (!ids.length) return first;
+        const messages = await this.db
+            .select({ ticketId: ticketMessages.ticketId, body: ticketMessages.body })
+            .from(ticketMessages)
+            .where(
+                and(
+                    inArray(ticketMessages.ticketId, ids),
+                    eq(ticketMessages.author, 'customer'),
+                ),
+            )
+            .orderBy(asc(ticketMessages.createdAt), asc(ticketMessages.id));
+        for (const { ticketId, body } of messages) {
+            if (!first.has(ticketId)) first.set(ticketId, body);
+        }
+        return first;
     }
 
     async detail(id: string): Promise<TicketDetail> {

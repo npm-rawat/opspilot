@@ -1,51 +1,56 @@
-<mat-toolbar class="toolbar">
-    @if (isNarrow()) {
-    <button
-        matIconButton
-        type="button"
-        aria-label="Toggle navigation"
-        (click)="nav.toggle()"
-    >
-        <mat-icon>menu</mat-icon>
-    </button>
-    }
-    <a class="brand" routerLink="/">OpsPilot</a>
-    @if (user(); as signedInUser) {
+<header class="bar">
+    <a class="brand" routerLink="/">
+        <span class="plane" aria-hidden="true"></span>
+        OpsPilot
+    </a>
+    <nav aria-label="Modules">
+        @for (module of modules; track module.id) {
+        <a routerLinkActive="active" [routerLink]="['/', module.id]">
+            {{ module.title }}
+        </a>
+        }
+    </nav>
     <span class="spacer"></span>
-    <span class="who">{{ signedInUser.name }}</span>
-    <button matIconButton type="button" aria-label="Sign out" (click)="signOut()">
-        <mat-icon>logout</mat-icon>
+    @if (shell.available()) {
+    <button type="button" class="ops-btn search" (click)="shell.request('search')">
+        <ops-icon name="search" />
+        <span>Search or run a command</span>
+        <kbd>Ctrl K</kbd>
+    </button>
+    <button
+        type="button"
+        class="ops-btn round"
+        aria-label="Take a tour"
+        title="Take a tour"
+        (click)="shell.request('tour')"
+    >
+        <ops-icon name="help" />
     </button>
     }
-</mat-toolbar>
-
-<mat-sidenav-container class="container">
-    <mat-sidenav
-        #nav
-        class="sidenav"
-        [mode]="isNarrow() ? 'over' : 'side'"
-        [opened]="!isNarrow()"
+    <button
+        type="button"
+        class="ops-btn round"
+        [attr.aria-label]="theme.dark() ? 'Use light theme' : 'Use dark theme'"
+        (click)="theme.toggle()"
     >
-        <mat-nav-list aria-label="Modules">
-            @for (module of modules; track module.id) {
-            <a
-                mat-list-item
-                routerLinkActive
-                #active="routerLinkActive"
-                [activated]="active.isActive"
-                [routerLink]="['/', module.id]"
-                (click)="isNarrow() && nav.close()"
-            >
-                <mat-icon matListItemIcon aria-hidden="true">{{ module.icon }}</mat-icon>
-                <span matListItemTitle>{{ module.title }}</span>
-            </a>
-            }
-        </mat-nav-list>
-    </mat-sidenav>
+        <ops-icon [name]="theme.dark() ? 'sun' : 'moon'" />
+    </button>
+    @if (user(); as signedInUser) {
+    <a class="account" routerLink="/settings" aria-label="Settings" title="Settings">
+        <ops-avatar />
+    </a>
+    <button
+        type="button"
+        class="ops-btn round signout"
+        aria-label="Sign out"
+        [title]="'Sign out ' + signedInUser.name"
+        (click)="signOut()"
+    >
+        <ops-icon name="logout" />
+    </button>
+    }
+</header>
 
-    <mat-sidenav-content>
-        <main class="content">
-            <router-outlet />
-        </main>
-    </mat-sidenav-content>
-</mat-sidenav-container>
+<main class="content">
+    <router-outlet />
+</main>

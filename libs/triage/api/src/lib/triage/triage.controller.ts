@@ -18,6 +18,12 @@ export class TriageController {
         return this.triage.classify(id, requestId);
     }
 
+    @Post('approve')
+    @HttpCode(200)
+    approve(@Param('id', new ZodPipe(z.uuid())) id: string): Promise<TicketDetail> {
+        return this.triage.approve(id);
+    }
+
     @Patch()
     correct(
         @Param('id', new ZodPipe(z.uuid())) id: string,
