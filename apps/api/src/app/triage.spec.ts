@@ -341,6 +341,28 @@ describe('triage endpoints', () => {
             expect(list.items.every((t) => t.triage?.approvedBy === 'agent')).toBe(true);
         });
 
+        it('filters and counts by AI confidence', async () => {
+            const server = app.getHttpServer();
+            const auth = { authorization: `Bearer ${token}` };
+            const overview = TriageOverview.parse(
+                (await request(server).get('/api/v1/triage/overview').set(auth)).body,
+            );
+            const sure = overview.scores.slice(90).reduce((sum, n) => sum + n, 0);
+
+            const response = await request(server)
+                .get('/api/v1/tickets?pageSize=100&confidenceMin=90&confidenceMax=100')
+                .set(auth)
+                .expect(200);
+            const list = TicketListResponse.parse(response.body);
+
+            expect(list.total).toBe(sure);
+            expect(list.items.every((t) => t.triage!.confidence! >= 0.895)).toBe(true);
+            await request(server)
+                .get('/api/v1/tickets?confidenceMin=101')
+                .set(auth)
+                .expect(400);
+        });
+
         it('rejects a threshold outside the allowed range', async () => {
             await send('/triage/autopilot', { minConfidence: 0.1 }).expect(400);
         });

@@ -33,6 +33,8 @@ export type ApprovalSource = z.infer<typeof ApprovalSource>;
 export const TicketSort = z.enum(['-createdAt', 'createdAt', '-priority', 'priority']);
 export type TicketSort = z.infer<typeof TicketSort>;
 
+const percent = z.coerce.number().int().min(0).max(100);
+
 export const TicketListQuery = z.strictObject({
     ...PageQuery.shape,
     status: TicketStatus.optional(),
@@ -43,6 +45,12 @@ export const TicketListQuery = z.strictObject({
     needsYou: z.literal('true').optional(),
     /** Only tickets whose current labels this source approved. */
     approvedBy: ApprovalSource.optional(),
+    /**
+     * Only tickets whose AI confidence, rounded to a whole percent, lies in this
+     * range. Tickets without a score never match.
+     */
+    confidenceMin: percent.optional(),
+    confidenceMax: percent.optional(),
     /** Case-insensitive match on the subject. */
     q: z.string().trim().max(100).optional(),
     sort: TicketSort.default('-createdAt'),
