@@ -4,6 +4,7 @@ export * from './lib/icon';
 export * from './lib/module-manifest';
 export * from './lib/preferences';
 export * from './lib/segmented';
+export * from './lib/server-wake';
 export * from './lib/session';
 export * from './lib/shell-actions';
 export * from './lib/theme';

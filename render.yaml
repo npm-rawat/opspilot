@@ -1,0 +1,32 @@
+# Render Blueprint for the API. The web app is a static site on Cloudflare Pages.
+# Values marked `sync: false` are typed into the Render dashboard, never committed.
+services:
+    - type: web
+      name: opspilot-api
+      runtime: node
+      plan: free
+      region: singapore
+      branch: develop
+      autoDeployTrigger: checksPass
+      # Free services have no pre-deploy step, so `deploy:api` migrates and seeds
+      # as part of the build. Seeding happens only while there are no tickets.
+      buildCommand: npx -y pnpm@12.25.1 install --frozen-lockfile --prod=false && npx -y pnpm@12.25.1 deploy:api
+      startCommand: node dist/apps/api/main.js
+      healthCheckPath: /api/v1/health
+      envVars:
+          - key: NODE_VERSION
+            value: 24.15.0
+          - key: NODE_ENV
+            value: production
+          - key: NX_DAEMON
+            value: 'false'
+          - key: JWT_SECRET
+            generateValue: true
+          - key: DATABASE_URL
+            sync: false
+          - key: WEB_ORIGIN
+            sync: false
+          - key: GEMINI_API_KEY
+            sync: false
+          - key: GROQ_API_KEY
+            sync: false

@@ -19,7 +19,9 @@
         "db:seed": "tsx --tsconfig tsconfig.base.json tools/db/src/seed.ts",
         "data:generate": "tsx --tsconfig tsconfig.base.json tools/data-gen/src/cli.ts",
         "typecheck": "nx run-many -t typecheck",
-        "db:smoke": "tsx --tsconfig tsconfig.base.json tools/db/src/smoke.ts"
+        "db:smoke": "tsx --tsconfig tsconfig.base.json tools/db/src/smoke.ts",
+        "deploy:api": "nx build api && tsx --tsconfig tsconfig.base.json tools/db/src/migrate.ts && tsx --tsconfig tsconfig.base.json tools/db/src/seed.ts --if-empty",
+        "deploy:web": "nx build web && node tools/web/set-api-url.mjs"
     },
     "devDependencies": {
         "@analogjs/vite-plugin-angular": "~2.7.3",

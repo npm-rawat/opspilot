@@ -18,6 +18,11 @@ export interface SeedSummary {
     triageResults: number;
 }
 
+export async function hasDemoData(db: Database): Promise<boolean> {
+    const rows = await db.select({ id: tickets.id }).from(tickets).limit(1);
+    return rows.length > 0;
+}
+
 /**
  * Replaces all demo data with the fixture. Safe to repeat. Ages in the fixture are
  * turned into dates relative to `now`. The LLM call log is left alone.

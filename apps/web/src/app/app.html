@@ -51,6 +51,15 @@
     }
 </header>
 
+<div role="status">
+    @if (waking()) {
+    <p class="waking">
+        Waking up the server. It sleeps when idle on free hosting, so this can take about
+        a minute.
+    </p>
+    }
+</div>
+
 <main class="content">
     <router-outlet />
 </main>

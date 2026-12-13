@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
@@ -7,7 +8,11 @@ import { moduleManifests } from './module-manifests';
 describe('App', () => {
     it('builds the nav from the module manifests', async () => {
         TestBed.configureTestingModule({
-            providers: [provideRouter([]), provideHttpClient()],
+            providers: [
+                provideRouter([]),
+                provideHttpClient(),
+                provideHttpClientTesting(),
+            ],
         });
         const fixture = TestBed.createComponent(App);
         await fixture.whenStable();
