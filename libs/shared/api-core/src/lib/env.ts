@@ -11,7 +11,11 @@ export const Env = z.object({
     LOG_LEVEL: z
         .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
         .default('info'),
-    WEB_ORIGIN: z.url().default('http://localhost:4200'),
+    /** Compared with the browser's `Origin` header, so a path or slash is dropped. */
+    WEB_ORIGIN: z
+        .url()
+        .default('http://localhost:4200')
+        .transform((url) => new URL(url).origin),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     JWT_SECRET: z.string().min(32, 'use at least 32 characters'),
     JWT_TTL_SECONDS: z.coerce.number().int().min(60).max(86_400).default(7200),

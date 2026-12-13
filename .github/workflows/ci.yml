@@ -49,6 +49,8 @@ jobs:
             - name: Migrations can run again
               run: pnpm db:migrate
             - run: pnpm db:seed
+            - name: A deploy does not seed again
+              run: pnpm db:seed --if-empty | grep 'not seeding'
             - run: pnpm nx build api
             - name: Smoke test the built API
               run: |

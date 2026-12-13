@@ -4,8 +4,8 @@ A modular AI operations platform. Module A, a support ticket triage copilot, is 
 
 **Status:** M3 (UI core). You can sign in as a demo user, browse and filter 500 synthetic
 tickets, classify one with a language model and correct its labels, on desktop and mobile.
-Reply drafting, the dashboard and a hosted demo are not built yet, and classification
-accuracy has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+Reply drafting and the dashboard are not built yet, the hosted demo is configured but not
+live yet, and classification accuracy has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -60,6 +60,47 @@ Set `JWT_SECRET` in `.env` to keep sessions across API restarts. This prints a s
 ```sh
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
+
+## Deployment
+
+Free tiers only. There is no live link yet.
+
+| Part | Host                     | Configured in              |
+| ---- | ------------------------ | -------------------------- |
+| Web  | Cloudflare Pages         | dashboard, see below       |
+| API  | Render, free web service | [render.yaml](render.yaml) |
+| DB   | Neon, free Postgres      | dashboard                  |
+
+Both hosts deploy the `develop` branch. Secrets are typed into the host dashboards and are
+never committed.
+
+1. **Neon:** create a project and copy the direct connection string (connection pooling off).
+   Set `sslmode=verify-full` in it.
+2. **Render:** create a Blueprint from this repository and enter `DATABASE_URL` and at least
+   one of `GEMINI_API_KEY` and `GROQ_API_KEY`. `JWT_SECRET` is generated. The build applies
+   migrations, and seeds the demo data only while there are no tickets.
+3. **Cloudflare Pages:** connect the repository with these settings.
+
+    | Setting                   | Value                                                                             |
+    | ------------------------- | --------------------------------------------------------------------------------- |
+    | Build command             | `npx -y pnpm@12.25.1 install --frozen-lockfile && npx -y pnpm@12.25.1 deploy:web` |
+    | Build output directory    | `dist/apps/web/browser`                                                           |
+    | `NODE_VERSION`            | `24.15.0`                                                                         |
+    | `SKIP_DEPENDENCY_INSTALL` | `1`                                                                               |
+    | `API_URL`                 | the Render URL, such as `https://your-api.onrender.com`                           |
+
+4. In Render, set `WEB_ORIGIN` to the Pages URL and redeploy.
+
+No SPA fallback file is needed: Pages serves `index.html` for unknown paths as long as the
+build has no `404.html`.
+
+Free-tier limits, checked in December 2026 (check again before relying on them):
+
+- Render: the API sleeps after 15 idle minutes and takes about a minute to wake; the web app
+  says so while it waits. 750 instance hours and 5 GB of bandwidth a month.
+- Neon: 100 compute hours, 1 GB of storage and 5 GB of transfer per project a month; compute
+  sleeps after 5 idle minutes.
+- Cloudflare Pages: 500 builds a month.
 
 ## API
 

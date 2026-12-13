@@ -3,10 +3,15 @@ import { computed, inject, Injectable, InjectionToken, signal } from '@angular/c
 import type { DemoLoginResponse, Role } from '@opspilot/shared/contracts';
 import { type Observable, tap } from 'rxjs';
 
-/** Base path of the API. The dev server proxies it; a deployment can provide a URL. */
+/**
+ * Base URL of the API. Locally the dev server proxies the default path; a deployment
+ * writes its API's URL into the `ops-api-url` meta tag of `index.html` after the build.
+ */
 export const API_URL = new InjectionToken<string>('API_URL', {
     providedIn: 'root',
-    factory: () => '/api/v1',
+    factory: () =>
+        document.querySelector<HTMLMetaElement>('meta[name="ops-api-url"]')?.content ||
+        '/api/v1',
 });
 
 const STORAGE_KEY = 'ops.session';

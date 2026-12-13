@@ -9,6 +9,12 @@ describe('loadEnv', () => {
         });
     });
 
+    it('reduces WEB_ORIGIN to an origin', () => {
+        expect(loadEnv({ WEB_ORIGIN: 'https://ops.example.com/' }).WEB_ORIGIN).toBe(
+            'https://ops.example.com',
+        );
+    });
+
     it('rejects invalid values', () => {
         expect(() => loadEnv({ PORT: 'abc' })).toThrow(/PORT/);
         expect(() => loadEnv({ JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
