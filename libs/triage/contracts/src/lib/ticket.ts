@@ -25,6 +25,10 @@ export type DraftStatus = z.infer<typeof DraftStatus>;
 export const ReviewAction = z.enum(['approve', 'edit', 'reject']);
 export type ReviewAction = z.infer<typeof ReviewAction>;
 
+/** Who accepted the labels: a person, or autopilot because the model was sure enough. */
+export const ApprovalSource = z.enum(['agent', 'autopilot']);
+export type ApprovalSource = z.infer<typeof ApprovalSource>;
+
 /** A leading `-` means descending. */
 export const TicketSort = z.enum(['-createdAt', 'createdAt', '-priority', 'priority']);
 export type TicketSort = z.infer<typeof TicketSort>;
@@ -37,6 +41,8 @@ export const TicketListQuery = z.strictObject({
     team: Team.optional(),
     /** Only open tickets that nobody, person or autopilot, has approved. */
     needsYou: z.literal('true').optional(),
+    /** Only tickets whose current labels this source approved. */
+    approvedBy: ApprovalSource.optional(),
     /** Case-insensitive match on the subject. */
     q: z.string().trim().max(100).optional(),
     sort: TicketSort.default('-createdAt'),
@@ -54,10 +60,6 @@ export const LabelOverrides = z.object({
     team: change(Team),
 });
 export type LabelOverrides = z.infer<typeof LabelOverrides>;
-
-/** Who accepted the labels: a person, or autopilot because the model was sure enough. */
-export const ApprovalSource = z.enum(['agent', 'autopilot']);
-export type ApprovalSource = z.infer<typeof ApprovalSource>;
 
 export const TriageResult = z.object({
     id: z.uuid(),

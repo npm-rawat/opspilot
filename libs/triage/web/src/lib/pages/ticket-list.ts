@@ -46,7 +46,13 @@ import {
     WidgetDetail,
     type WidgetPick,
 } from '../components/widget-detail';
-import { LABEL_FIELDS, labelText, STATUS_OPTIONS, valueText } from '../data/labels';
+import {
+    APPROVALS,
+    LABEL_FIELDS,
+    labelText,
+    STATUS_OPTIONS,
+    valueText,
+} from '../data/labels';
 import { TicketsApi } from '../data/tickets-api';
 
 const SORT_OPTIONS = [
@@ -56,14 +62,15 @@ const SORT_OPTIONS = [
     { value: 'priority', text: 'Lowest priority' },
 ];
 
-const FILTERS = [
-    { key: 'status' as const, name: 'Status', options: STATUS_OPTIONS },
-    ...LABEL_FIELDS.filter((field) => field.key === 'category'),
-].map(({ key, name, options }) => ({
-    key,
-    name,
-    options: [{ value: '', text: 'All' }, ...options],
-}));
+const withAll = (options: readonly { value: string; text: string }[]) => [
+    { value: '', text: 'All' },
+    ...options,
+];
+const CATEGORY_OPTIONS = withAll(
+    LABEL_FIELDS.find((field) => field.key === 'category')!.options,
+);
+/** Marks the Status entries that filter by who approved, not by status. */
+const BY = 'by:';
 
 const count = (n: number) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
 
@@ -193,11 +200,34 @@ export class TicketList {
     });
 
     protected readonly filtered = computed(() => {
-        const { status, category } = this.query();
-        return Boolean(status || category || this.chips().length);
+        const { status, category, approvedBy } = this.query();
+        return Boolean(status || category || approvedBy || this.chips().length);
     });
 
-    protected readonly filters = FILTERS;
+    /** The Status menu also lists the approved tickets, while there are any. */
+    protected readonly filters = computed(() => {
+        const { status, category, approvedBy } = this.query();
+        const counts = this.overview.hasValue()
+            ? this.overview.value().approved
+            : undefined;
+        const approvals = APPROVALS.filter(
+            ({ by }) => counts?.[by] || approvedBy === by,
+        ).map(({ by, text }) => ({ value: BY + by, text }));
+        return [
+            {
+                key: 'status',
+                name: 'Status',
+                options: withAll([...STATUS_OPTIONS, ...approvals]),
+                value: approvedBy ? BY + approvedBy : status,
+            },
+            {
+                key: 'category',
+                name: 'Category',
+                options: CATEGORY_OPTIONS,
+                value: category,
+            },
+        ];
+    });
     protected readonly sortOptions = SORT_OPTIONS;
 
     constructor() {
@@ -225,7 +255,20 @@ export class TicketList {
     /** Changing a filter goes back to the first page. */
     protected apply(key: string, value: string): void {
         this.turn.set(null);
-        this.navigate({ [key]: value || null, page: null });
+        const change: Record<string, string | null> = {
+            [key]: value || null,
+            page: null,
+        };
+        // Status and "approved by" share one menu, so picking one drops the other.
+        if (key === 'status') {
+            const by = value.startsWith(BY) ? value.slice(BY.length) : null;
+            change['status'] = by ? null : value || null;
+            change['approvedBy'] = by;
+            if (by) change['needsYou'] = null;
+        }
+        // "Needs you" means not approved, so it never goes with an approval filter.
+        if (key === 'needsYou' && value) change['approvedBy'] = null;
+        this.navigate(change);
     }
 
     /** One of the side panel's views: its filter replaces the current ones. */
@@ -237,6 +280,7 @@ export class TicketList {
             priority: null,
             team: null,
             needsYou: null,
+            approvedBy: null,
             q: null,
             page: null,
             ...filter,
@@ -252,6 +296,7 @@ export class TicketList {
             priority: null,
             team: null,
             needsYou: null,
+            approvedBy: null,
             q: null,
             page: null,
         });

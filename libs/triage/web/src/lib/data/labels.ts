@@ -95,3 +95,14 @@ export type LabelKey = (typeof LABEL_FIELDS)[number]['key'];
 export function valueText(key: LabelKey, value: string): string {
     return key === 'team' ? TEAM_NAMES[value as Team] : labelText(value);
 }
+
+/** Ways to list approved tickets, offered only while one matches. */
+export const APPROVALS = [
+    { by: 'agent', text: 'Manually approved', icon: 'how_to_reg', color: '#2fb457' },
+    {
+        by: 'autopilot',
+        text: 'Approved by Autopilot',
+        icon: 'planeCheck',
+        color: '#32ade6',
+    },
+] as const;

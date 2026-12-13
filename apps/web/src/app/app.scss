@@ -31,11 +31,9 @@
     text-decoration: none;
 }
 
-.plane {
-    width: 24px;
-    height: 24px;
-    background: linear-gradient(160deg, #32ade6, var(--ops-accent));
-    clip-path: polygon(100% 0, 0 40%, 42% 58%, 60% 100%);
+.logo {
+    display: flex;
+    filter: drop-shadow(0 2px 3px rgb(20 60 160 / 35%));
 }
 
 nav a {
@@ -47,9 +45,10 @@ nav a {
     text-decoration: none;
 }
 
+/* Solid, so the label stays readable on the glass in both themes. */
 nav a.active {
-    background: var(--ops-tint);
-    color: var(--ops-accent);
+    background: light-dark(#0066d6, #0a6fd8);
+    color: #fff;
 }
 
 .spacer {

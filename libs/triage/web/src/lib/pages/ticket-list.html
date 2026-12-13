@@ -136,11 +136,11 @@
     </button>
     }
     <span class="grow"></span>
-    @for (filter of filters; track filter.key) {
+    @for (filter of filters(); track filter.key) {
     <ops-dropdown
         [label]="filter.name"
         [options]="filter.options"
-        [value]="query()[filter.key]"
+        [value]="filter.value"
         (pick)="apply(filter.key, $event)"
     />
     }
