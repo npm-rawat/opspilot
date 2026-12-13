@@ -16,9 +16,11 @@ import {
     count,
     desc,
     eq,
+    gte,
     ilike,
     inArray,
     isNull,
+    lt,
     ne,
     type SQL,
     sql,
@@ -46,7 +48,11 @@ const escapeLike = (term: string) => term.replace(/[\\%_]/g, '\\$&');
 
 function filters(query: TicketListQuery): SQL | undefined {
     const { status, category, priority, team, needsYou, approvedBy, q } = query;
+    const { confidenceMin: min, confidenceMax: max } = query;
     return and(
+        // Half a percent either side, so a score matches the whole percent shown.
+        min === undefined ? undefined : gte(triageResults.confidence, (min - 0.5) / 100),
+        max === undefined ? undefined : lt(triageResults.confidence, (max + 0.5) / 100),
         needsYou && ne(tickets.status, 'resolved'),
         needsYou && isNull(triageResults.approvedBy),
         approvedBy && eq(triageResults.approvedBy, approvedBy),

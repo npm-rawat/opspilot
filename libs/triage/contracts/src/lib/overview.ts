@@ -26,6 +26,8 @@ export const TriageOverview = z.object({
     autopiloted: z.number().int(),
     /** Over every ticket, resolved ones too: what the approval filters would list. */
     approved: z.record(ApprovalSource, z.number().int()),
+    /** Every ticket with an AI score, resolved too, counted per whole percent 0-100. */
+    scores: z.array(z.number().int()).length(101),
     unlabelled: z.number().int(),
     /** The newest few unlabelled tickets, for labelling in one go. */
     nextUnlabelled: z.array(z.uuid()),

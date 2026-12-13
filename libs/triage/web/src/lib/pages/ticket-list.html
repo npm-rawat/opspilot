@@ -89,6 +89,12 @@
     (openTicket)="openTicket($event)"
     (label)="labelNext()"
 />
+} @if (overview.hasValue()) {
+<ops-confidence-filter
+    [scores]="overview.value().scores"
+    [range]="confidence()"
+    (rangeChange)="setConfidence($event)"
+/>
 }
 
 <div class="toolbar">

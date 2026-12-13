@@ -25,6 +25,8 @@ const FILTER_KEYS = [
     'team',
     'needsYou',
     'approvedBy',
+    'confidenceMin',
+    'confidenceMax',
     'q',
 ] as const;
 

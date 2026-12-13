@@ -59,6 +59,7 @@ const overview: TriageOverview = {
     needsYou: 1,
     autopiloted: 0,
     approved: { agent: 0, autopilot: 0 },
+    scores: Array<number>(101).fill(0),
     unlabelled: 0,
     nextUnlabelled: [],
     byPriority: { low: 0, medium: 0, high: 1, urgent: 0 },

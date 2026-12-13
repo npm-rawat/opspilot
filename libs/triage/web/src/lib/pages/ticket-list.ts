@@ -31,6 +31,7 @@ import {
 import { concatMap, from, type Observable, toArray } from 'rxjs';
 import { AutopilotCard } from '../components/autopilot-card';
 import { type Command, CommandPalette } from '../components/command-palette';
+import { ConfidenceFilter, type ConfidenceRange } from '../components/confidence-filter';
 import { FlightRoutes } from '../components/flight-routes';
 import { Pager } from '../components/pager';
 import { LensSwitch } from '../components/lens-switch';
@@ -82,6 +83,7 @@ const count = (n: number) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
         Skeleton,
         Icon,
         AutopilotCard,
+        ConfidenceFilter,
         Dropdown,
         FlightRoutes,
         Pager,
@@ -188,6 +190,12 @@ export class TicketList {
         return name ? `Good ${time}, ${name}.` : `Good ${time}.`;
     });
 
+    protected readonly confidence = computed<ConfidenceRange>(() => {
+        const { confidenceMin: min, confidenceMax: max } = this.query();
+        if (min === undefined && max === undefined) return null;
+        return { min: min ?? 0, max: max ?? 100 };
+    });
+
     /** Filters set from the widgets or search, shown as removable chips. */
     protected readonly chips = computed(() => {
         const { priority, team, needsYou, q } = this.query();
@@ -201,7 +209,9 @@ export class TicketList {
 
     protected readonly filtered = computed(() => {
         const { status, category, approvedBy } = this.query();
-        return Boolean(status || category || approvedBy || this.chips().length);
+        return Boolean(
+            status || category || approvedBy || this.confidence() || this.chips().length,
+        );
     });
 
     /** The Status menu also lists the approved tickets, while there are any. */
@@ -271,6 +281,15 @@ export class TicketList {
         this.navigate(change);
     }
 
+    protected setConfidence(range: ConfidenceRange): void {
+        this.turn.set(null);
+        this.navigate({
+            confidenceMin: range?.min ?? null,
+            confidenceMax: range?.max ?? null,
+            page: null,
+        });
+    }
+
     /** One of the side panel's views: its filter replaces the current ones. */
     protected showOnly(filter: Record<string, string>): void {
         this.turn.set(null);
@@ -281,6 +300,8 @@ export class TicketList {
             team: null,
             needsYou: null,
             approvedBy: null,
+            confidenceMin: null,
+            confidenceMax: null,
             q: null,
             page: null,
             ...filter,
@@ -297,6 +318,8 @@ export class TicketList {
             team: null,
             needsYou: null,
             approvedBy: null,
+            confidenceMin: null,
+            confidenceMax: null,
             q: null,
             page: null,
         });

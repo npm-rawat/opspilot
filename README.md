@@ -123,7 +123,8 @@ Prefix `/api/v1`. Every route except health and sign-in needs `Authorization: Be
 | `POST /triage/autopilot/undo`      | agent  | take approvals back                              |
 
 List parameters: `status`, `category`, `priority`, `team`, `q` (subject search),
-`needsYou`, `approvedBy` (`agent` or `autopilot`), `page`,
+`needsYou`, `approvedBy` (`agent` or `autopilot`), `confidenceMin` and
+`confidenceMax` (whole percents), `page`,
 `pageSize` (up to 100) and `sort` (`-createdAt` default, `createdAt`, `-priority`, `priority`).
 
 Errors always look like `{ "code", "message", "requestId", "details?" }`. Logs are JSON; each

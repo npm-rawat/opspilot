@@ -96,9 +96,22 @@ export class AutopilotService {
             .groupBy(triageResults.approvedBy);
         for (const { source, total } of totals) approved[source!] = total;
 
+        const scores = Array<number>(101).fill(0);
+        const scored = await this.db
+            .select({ confidence: triageResults.confidence })
+            .from(triageResults)
+            .where(
+                and(
+                    eq(triageResults.isCurrent, true),
+                    isNotNull(triageResults.confidence),
+                ),
+            );
+        for (const { confidence } of scored) scores[Math.round(confidence! * 100)]++;
+
         return {
             open: rows.length,
             approved,
+            scores,
             needsYou,
             autopiloted,
             unlabelled: unlabelled.length,

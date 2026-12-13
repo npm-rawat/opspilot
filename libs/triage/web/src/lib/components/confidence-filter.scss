@@ -1,0 +1,154 @@
+:host {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px 28px;
+    margin-top: 14px;
+    padding: 14px 20px;
+    border: 1px solid var(--ops-rim);
+    border-radius: 24px;
+    background: linear-gradient(135deg, var(--ops-glass), var(--ops-glass-2));
+    box-shadow: var(--ops-shadow);
+}
+
+h2 {
+    margin: 0;
+    color: var(--ops-muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+p {
+    margin: 0;
+    font-size: 13px;
+
+    b {
+        font-size: 24px;
+    }
+
+    span {
+        display: block;
+        color: var(--ops-muted);
+    }
+}
+
+.range {
+    position: relative;
+    padding-bottom: 22px;
+}
+
+/* Inset by half a handle, so the bars line up with where the handles stop. */
+.bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 44px;
+    margin: 0 11px;
+
+    i {
+        flex: 1;
+        border-radius: 4px 4px 0 0;
+        background: var(--ops-soft);
+        transition:
+            height 0.3s var(--ops-ios),
+            background 0.15s;
+    }
+
+    i.on {
+        background: linear-gradient(#32ade6, var(--ops-accent));
+    }
+}
+
+.track {
+    position: absolute;
+    right: 11px;
+    bottom: 9px;
+    left: 11px;
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(
+        90deg,
+        var(--ops-soft) var(--low),
+        var(--ops-accent) var(--low) var(--high),
+        var(--ops-soft) var(--high)
+    );
+}
+
+/* Two sliders on one line: only their handles take the pointer. */
+input {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    pointer-events: none;
+
+    &::-webkit-slider-thumb {
+        width: 22px;
+        height: 22px;
+        appearance: none;
+        border: 3px solid var(--ops-accent);
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2px 6px #0005;
+        cursor: grab;
+        pointer-events: auto;
+    }
+
+    &::-moz-range-thumb {
+        box-sizing: border-box;
+        width: 22px;
+        height: 22px;
+        border: 3px solid var(--ops-accent);
+        border-radius: 50%;
+        background: #fff;
+        cursor: grab;
+        pointer-events: auto;
+    }
+
+    &:focus-visible::-webkit-slider-thumb {
+        outline: 2px solid var(--ops-text);
+        outline-offset: 2px;
+    }
+}
+
+.presets {
+    display: flex;
+    gap: 6px;
+
+    button {
+        padding: 7px 12px;
+        border: 1px solid var(--ops-line);
+        border-radius: 30px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    button span {
+        color: var(--ops-muted);
+        font-weight: 500;
+    }
+
+    button[aria-pressed='true'] {
+        border-color: transparent;
+        background: light-dark(#0066d6, #0a6fd8);
+        color: #fff;
+
+        span {
+            color: inherit;
+        }
+    }
+}
+
+@media (max-width: 720px) {
+    :host {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+    }
+}
