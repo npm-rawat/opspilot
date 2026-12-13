@@ -58,6 +58,7 @@ const overview: TriageOverview = {
     open: 1,
     needsYou: 1,
     autopiloted: 0,
+    approved: { agent: 0, autopilot: 0 },
     unlabelled: 0,
     nextUnlabelled: [],
     byPriority: { low: 0, medium: 0, high: 1, urgent: 0 },
@@ -133,6 +134,26 @@ describe('ticket pages', () => {
         expect(fixture.nativeElement.querySelector('mark')?.textContent).toBe(
             'The save button does nothing',
         );
+    });
+
+    it('adds an approval choice to Status only when a ticket matches it', async () => {
+        const fixture = TestBed.createComponent(TicketList);
+        TestBed.tick();
+        const page = { items: [], page: 1, pageSize: 20, total: 0 };
+        http.expectOne((r) => r.url === '/api/v1/tickets').flush(page);
+        http.expectOne('/api/v1/triage/overview').flush({
+            ...overview,
+            approved: { agent: 2, autopilot: 0 },
+        });
+        await fixture.whenStable();
+
+        const status = fixture.debugElement
+            .queryAll(By.directive(Dropdown))
+            .map((found) => found.componentInstance as Dropdown)
+            .find((dropdown) => dropdown.label() === 'Status')!;
+        const texts = status.options().map((option) => option.text);
+        expect(texts).toContain('Manually approved');
+        expect(texts).not.toContain('Approved by Autopilot');
     });
 
     it('engages autopilot at the chosen threshold and reloads', async () => {

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type Database } from '@opspilot/shared/db';
 import {
+    ApprovalSource,
     Priority,
     REPLY_MINUTES,
     type RunwayTicket,
@@ -8,7 +9,7 @@ import {
     type TicketIds,
     type TriageOverview,
 } from '@opspilot/triage/contracts';
-import { and, desc, eq, gte, inArray, isNull, ne } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 import { tickets, triageResults } from '../db/schema';
 
 const RUNWAY_PER_PRIORITY = 5;
@@ -82,8 +83,22 @@ export class AutopilotService {
             }
         }
 
+        const approved = zeros(ApprovalSource.options);
+        const totals = await this.db
+            .select({ source: triageResults.approvedBy, total: count() })
+            .from(triageResults)
+            .where(
+                and(
+                    eq(triageResults.isCurrent, true),
+                    isNotNull(triageResults.approvedBy),
+                ),
+            )
+            .groupBy(triageResults.approvedBy);
+        for (const { source, total } of totals) approved[source!] = total;
+
         return {
             open: rows.length,
+            approved,
             needsYou,
             autopiloted,
             unlabelled: unlabelled.length,

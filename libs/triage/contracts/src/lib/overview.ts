@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Priority, Team } from './labels';
+import { ApprovalSource } from './ticket';
 
 /** Minutes allowed for a first reply, by priority. */
 export const REPLY_MINUTES: Readonly<Record<Priority, number>> = {
@@ -18,11 +19,13 @@ export const RunwayTicket = z.object({
 });
 export type RunwayTicket = z.infer<typeof RunwayTicket>;
 
-/** Counts over every open (not resolved) ticket. */
+/** Counts over every open (not resolved) ticket, except `approved`. */
 export const TriageOverview = z.object({
     open: z.number().int(),
     needsYou: z.number().int(),
     autopiloted: z.number().int(),
+    /** Over every ticket, resolved ones too: what the approval filters would list. */
+    approved: z.record(ApprovalSource, z.number().int()),
     unlabelled: z.number().int(),
     /** The newest few unlabelled tickets, for labelling in one go. */
     nextUnlabelled: z.array(z.uuid()),

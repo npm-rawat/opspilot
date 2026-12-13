@@ -2,10 +2,13 @@
 
 A modular AI operations platform. Module A, a support ticket triage copilot, is in development.
 
+**Live demo:** <https://opspilot-d7s.pages.dev> (synthetic data). The API runs on free hosting
+and sleeps when idle, so the first load can take about a minute.
+
 **Status:** M3 (UI core). You can sign in as a demo user, browse and filter 500 synthetic
 tickets, classify one with a language model and correct its labels, on desktop and mobile.
-Reply drafting and the dashboard are not built yet, the hosted demo is configured but not
-live yet, and classification accuracy has not been measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+Reply drafting and the dashboard are not built yet, and classification accuracy has not been
+measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -63,7 +66,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ## Deployment
 
-Free tiers only. There is no live link yet.
+Free tiers only. The web app is at <https://opspilot-d7s.pages.dev>.
 
 | Part | Host                     | Configured in              |
 | ---- | ------------------------ | -------------------------- |
@@ -119,7 +122,8 @@ Prefix `/api/v1`. Every route except health and sign-in needs `Authorization: Be
 | `POST /triage/autopilot`           | agent  | approve sure, non-urgent suggestions             |
 | `POST /triage/autopilot/undo`      | agent  | take approvals back                              |
 
-List parameters: `status`, `category`, `priority`, `team`, `q` (subject search), `page`,
+List parameters: `status`, `category`, `priority`, `team`, `q` (subject search),
+`needsYou`, `approvedBy` (`agent` or `autopilot`), `page`,
 `pageSize` (up to 100) and `sort` (`-createdAt` default, `createdAt`, `-priority`, `priority`).
 
 Errors always look like `{ "code", "message", "requestId", "details?" }`. Logs are JSON; each

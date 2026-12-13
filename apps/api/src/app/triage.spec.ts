@@ -322,6 +322,25 @@ describe('triage endpoints', () => {
             expect(mine.items[0].quote).not.toBeNull();
         });
 
+        it('filters and counts by who approved', async () => {
+            const id = ticketWith('new');
+            await classify(id).expect(200);
+            const before = await overview();
+            await send(`/tickets/${id}/triage/approve`).expect(200);
+            const after = await overview();
+            expect(after.approved.agent).toBe(before.approved.agent + 1);
+            expect(after.approved.autopilot).toBe(before.approved.autopilot);
+
+            const res = await request(app.getHttpServer())
+                .get('/api/v1/tickets?pageSize=100&approvedBy=agent')
+                .auth(token, { type: 'bearer' })
+                .expect(200);
+            const list = TicketListResponse.parse(res.body);
+            expect(list.total).toBe(after.approved.agent);
+            expect(list.items.map((t) => t.id)).toContain(id);
+            expect(list.items.every((t) => t.triage?.approvedBy === 'agent')).toBe(true);
+        });
+
         it('rejects a threshold outside the allowed range', async () => {
             await send('/triage/autopilot', { minConfidence: 0.1 }).expect(400);
         });

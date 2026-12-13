@@ -45,10 +45,11 @@ const ORDER: Readonly<Record<TicketSort, SQL[]>> = {
 const escapeLike = (term: string) => term.replace(/[\\%_]/g, '\\$&');
 
 function filters(query: TicketListQuery): SQL | undefined {
-    const { status, category, priority, team, needsYou, q } = query;
+    const { status, category, priority, team, needsYou, approvedBy, q } = query;
     return and(
         needsYou && ne(tickets.status, 'resolved'),
         needsYou && isNull(triageResults.approvedBy),
+        approvedBy && eq(triageResults.approvedBy, approvedBy),
         status && eq(tickets.status, status),
         category && eq(triageResults.category, category),
         priority && eq(triageResults.priority, priority),

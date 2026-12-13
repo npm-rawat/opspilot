@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 /** Thin line icons, drawn on a 24px grid. */
 const PATHS = {
     plane: 'M21 3 3 10.5l7.5 3L13.5 21ZM21 3 10.5 13.5',
+    planeCheck: 'M17 2.5 2.5 8.5l6 2.5 2.5 6ZM17 2.5 8.5 11M13.5 18l3 3 5.5-6',
     search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
     help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.5v.1',
     moon: 'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z',

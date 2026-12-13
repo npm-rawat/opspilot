@@ -6,6 +6,7 @@ import {
     output,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { Icon, type IconName } from '@opspilot/shared/ui';
 import {
     Priority,
     REPLY_MINUTES,
@@ -14,14 +15,24 @@ import {
     type TicketListQuery,
     type TriageOverview,
 } from '@opspilot/triage/contracts';
-import { labelText, TEAM_LOOKS } from '../data/labels';
+import { APPROVALS, labelText, TEAM_LOOKS } from '../data/labels';
 import { duration, minutesSince } from '../data/time';
 
-const FILTER_KEYS = ['status', 'category', 'priority', 'team', 'needsYou', 'q'] as const;
+const FILTER_KEYS = [
+    'status',
+    'category',
+    'priority',
+    'team',
+    'needsYou',
+    'approvedBy',
+    'q',
+] as const;
 
 interface View {
     name: string;
-    icon: string;
+    /** A Material icon name, unless `drawn` names one of the app's own. */
+    icon?: string;
+    drawn?: IconName;
     color: string;
     count?: number;
     filter: Record<string, string>;
@@ -33,7 +44,7 @@ interface View {
  */
 @Component({
     selector: 'ops-side-rails',
-    imports: [MatIconModule],
+    imports: [Icon, MatIconModule],
     templateUrl: './side-rails.html',
     styleUrl: './side-rails.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +69,14 @@ export class SideRails {
                 count: o.needsYou,
                 filter: { needsYou: 'true' },
             },
+            ...APPROVALS.map(({ by, text, icon, color }) => ({
+                name: text,
+                ...(icon === 'planeCheck' ? { drawn: icon } : { icon }),
+                color,
+                // An API deployed a little behind the web app does not send the counts.
+                count: o.approved?.[by] ?? 0,
+                filter: { approvedBy: by },
+            })).filter((view) => view.count || this.matches(view.filter)),
             {
                 name: 'Urgent',
                 icon: 'local_fire_department',

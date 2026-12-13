@@ -8,9 +8,13 @@
             [attr.aria-pressed]="view.active"
             (click)="show.emit(view.filter)"
         >
+            @if (view.drawn) {
+            <ops-icon [name]="view.drawn" [style.color]="view.color" />
+            } @else {
             <mat-icon aria-hidden="true" [style.color]="view.color"
                 >{{ view.icon }}</mat-icon
             >
+            }
             <span>{{ view.name }}</span>
             @if (view.count !== undefined) {
             <small>{{ view.count }}</small>
