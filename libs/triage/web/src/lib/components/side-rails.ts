@@ -15,7 +15,7 @@ import {
     type TicketListQuery,
     type TriageOverview,
 } from '@opspilot/triage/contracts';
-import { APPROVALS, labelText, TEAM_LOOKS } from '../data/labels';
+import { APPROVALS, approvedCount, labelText, TEAM_LOOKS } from '../data/labels';
 import { duration, minutesSince } from '../data/time';
 
 const FILTER_KEYS = [
@@ -76,7 +76,7 @@ export class SideRails {
                 ...(icon === 'planeCheck' ? { drawn: icon } : { icon }),
                 color,
                 // An API deployed a little behind the web app does not send the counts.
-                count: o.approved?.[by] ?? 0,
+                count: approvedCount(o.approved, by),
                 filter: { approvedBy: by },
             })).filter((view) => view.count || this.matches(view.filter)),
             {

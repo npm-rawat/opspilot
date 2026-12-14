@@ -1,5 +1,35 @@
+/*
+ * Beside the page when there is room; otherwise in the page, as a grid that
+ * becomes a swipe row on phones.
+ */
 :host {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    align-items: start;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+aside {
+    display: contents;
+}
+
+.keys {
     display: none;
+}
+
+@media (max-width: 599.98px) {
+    :host {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+
+    aside section {
+        flex: 0 0 78%;
+        scroll-snap-align: start;
+    }
 }
 
 /* The page is 1120px wide; each side needs a 36px gap and about 160px beside it. */
@@ -7,27 +37,31 @@
     :host {
         display: contents;
     }
-}
 
-aside {
-    position: fixed;
-    top: 82px;
-    z-index: 5;
-    display: grid;
-    align-content: start;
-    gap: 12px;
-    width: min(250px, calc(50% - 608px));
-    max-height: calc(100vh - 96px);
-    overflow-y: auto;
-    scrollbar-width: none;
-}
+    aside {
+        position: fixed;
+        top: 82px;
+        z-index: 5;
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        width: min(250px, calc(50% - 608px));
+        max-height: calc(100vh - 96px);
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
 
-.left {
-    right: calc(50% + 596px);
-}
+    .left {
+        right: calc(50% + 596px);
+    }
 
-.right {
-    left: calc(50% + 596px);
+    .right {
+        left: calc(50% + 596px);
+    }
+
+    .keys {
+        display: block;
+    }
 }
 
 /*

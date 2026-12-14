@@ -19,10 +19,80 @@
     }
 }
 
+/* Equal tiles, each with its own colour, so they read as buttons at a glance. */
 .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 9px;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 10px;
+}
+
+.tile {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    padding: 13px 6px 11px;
+    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--c) 15%, transparent);
+    box-shadow:
+        inset 0 1px 0 var(--ops-hi),
+        0 3px 10px #0003;
+    color: inherit;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    transition:
+        transform 0.2s var(--ops-spring),
+        background-color 0.18s;
+
+    &:hover:enabled {
+        background: color-mix(in srgb, var(--c) 27%, transparent);
+        transform: translateY(-2px);
+    }
+
+    &:active:enabled {
+        transform: scale(0.96);
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: progress;
+    }
+}
+
+.badge {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--c);
+    color: #fff;
+}
+
+.ai {
+    --c: #0a6fd8;
+}
+
+.approve {
+    --c: #1f9d4d;
+}
+
+.revert {
+    --c: #c26a00;
+}
+
+.reset {
+    --c: #d93b45;
+
+    &.confirm {
+        background: var(--c);
+        color: #fff;
+    }
 }
 
 ol {
@@ -60,5 +130,72 @@ li {
 @media (max-width: 559.98px) {
     .fields {
         grid-template-columns: 1fr;
+    }
+}
+
+/* A value that just arrived pops in, one field after the other. */
+.fields .landed ops-dropdown {
+    border-radius: 30px;
+    animation: land 0.6s var(--ops-spring) both;
+}
+
+.fields > :nth-child(2) ops-dropdown {
+    animation-delay: 0.08s;
+}
+
+.fields > :nth-child(3) ops-dropdown {
+    animation-delay: 0.16s;
+}
+
+.fields > :nth-child(4) ops-dropdown {
+    animation-delay: 0.24s;
+}
+
+@keyframes land {
+    from {
+        transform: scale(0.96);
+        box-shadow: 0 0 0 0 var(--ops-accent);
+    }
+
+    50% {
+        box-shadow: 0 0 0 3px var(--ops-tint);
+    }
+
+    to {
+        box-shadow: 0 0 0 8px transparent;
+    }
+}
+
+.line-in {
+    animation: line-in 0.45s var(--ops-ios);
+}
+
+@keyframes line-in {
+    from {
+        opacity: 0;
+        transform: translateX(-8px);
+    }
+}
+
+/* On reset the old values sink away before the empty ones pop in. */
+.fields.clearing ops-dropdown {
+    animation: clear 0.45s var(--ops-ios) forwards;
+}
+
+@keyframes clear {
+    to {
+        opacity: 0.2;
+        transform: translateY(8px) scale(0.92);
+    }
+}
+
+.line-out {
+    animation: line-out 0.3s var(--ops-ios) forwards;
+}
+
+@keyframes line-out {
+    to {
+        opacity: 0;
+        transform: translateX(24px);
     }
 }

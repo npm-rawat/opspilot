@@ -4,6 +4,7 @@ import {
     computed,
     inject,
     input,
+    linkedSignal,
     signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -12,7 +13,8 @@ import { errorMessage, Icon } from '@opspilot/shared/ui';
 import { PRIORITY_RUBRIC, quoteFor, type TicketDetail } from '@opspilot/triage/contracts';
 import { ConfidenceRing } from '../components/confidence-ring';
 import { Skeleton } from '../components/skeleton';
-import { TriagePanel } from '../components/triage-panel';
+import { type Analysis, TriagePanel } from '../components/triage-panel';
+import { TypedText } from '../components/typed-text';
 import { labelText } from '../data/labels';
 import { TicketsApi } from '../data/tickets-api';
 import { age } from '../data/time';
@@ -38,7 +40,7 @@ function conversation(ticket: TicketDetail) {
 
 @Component({
     selector: 'ops-ticket-detail',
-    imports: [RouterLink, Skeleton, Icon, ConfidenceRing, TriagePanel],
+    imports: [RouterLink, Skeleton, Icon, ConfidenceRing, TriagePanel, TypedText],
     templateUrl: './ticket-detail.html',
     styleUrl: './ticket-detail.scss',
     host: {
@@ -70,12 +72,15 @@ export class TicketDetailPage {
     protected readonly age = age;
     protected readonly rubric = PRIORITY_RUBRIC;
     protected readonly closing = signal(false);
+    /** Where the latest AI run is; another ticket starts from rest. */
+    protected readonly analysis = linkedSignal<string, Analysis | null>({
+        source: this.id,
+        computation: () => null,
+    });
 
     /** Called by the route before leaving, so every way of closing slides out. */
     leave(): boolean | Promise<boolean> {
-        const still =
-            document.documentElement.dataset['motion'] === 'off' ||
-            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const still = document.documentElement.dataset['motion'] === 'off';
         if (still) return true;
         this.closing.set(true);
         return new Promise((done) => setTimeout(done, 220, true));

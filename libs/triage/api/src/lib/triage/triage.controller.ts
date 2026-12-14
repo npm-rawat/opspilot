@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { RequestId, RequireRole, ZodPipe } from '@opspilot/shared/api-core';
 import { type TicketDetail, TriageCorrection } from '@opspilot/triage/contracts';
 import { z } from 'zod';
@@ -22,6 +22,11 @@ export class TriageController {
     @HttpCode(200)
     approve(@Param('id', new ZodPipe(z.uuid())) id: string): Promise<TicketDetail> {
         return this.triage.approve(id);
+    }
+
+    @Delete()
+    reset(@Param('id', new ZodPipe(z.uuid())) id: string): Promise<TicketDetail> {
+        return this.triage.reset(id);
     }
 
     @Patch()

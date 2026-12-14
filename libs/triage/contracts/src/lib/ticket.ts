@@ -43,8 +43,8 @@ export const TicketListQuery = z.strictObject({
     team: Team.optional(),
     /** Only open tickets that nobody, person or autopilot, has approved. */
     needsYou: z.literal('true').optional(),
-    /** Only tickets whose current labels this source approved. */
-    approvedBy: ApprovalSource.optional(),
+    /** Only tickets whose current labels this source, or `any` of them, approved. */
+    approvedBy: z.enum([...ApprovalSource.options, 'any']).optional(),
     /**
      * Only tickets whose AI confidence, rounded to a whole percent, lies in this
      * range. Tickets without a score never match.

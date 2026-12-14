@@ -53,6 +53,11 @@ export class TicketsApi {
         );
     }
 
+    /** Removes the labels and approval, so the ticket is new again. */
+    reset(id: string): Observable<TicketDetail> {
+        return this.write(this.http.delete<TicketDetail>(`${this.url}/${id}/triage`));
+    }
+
     engage(minConfidence: number): Observable<TicketIds> {
         return this.write(
             this.http.post<TicketIds>(`${this.base}/triage/autopilot`, { minConfidence }),

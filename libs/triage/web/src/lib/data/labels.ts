@@ -98,6 +98,7 @@ export function valueText(key: LabelKey, value: string): string {
 
 /** Ways to list approved tickets, offered only while one matches. */
 export const APPROVALS = [
+    { by: 'any', text: 'Approved', icon: 'verified', color: '#8e5cf7' },
     { by: 'agent', text: 'Manually approved', icon: 'how_to_reg', color: '#2fb457' },
     {
         by: 'autopilot',
@@ -106,3 +107,12 @@ export const APPROVALS = [
         color: '#32ade6',
     },
 ] as const;
+
+/** How many tickets one of the approval entries would list. */
+export function approvedCount(
+    counts: Readonly<Record<'agent' | 'autopilot', number>> | undefined,
+    by: (typeof APPROVALS)[number]['by'],
+): number {
+    if (!counts) return 0;
+    return by === 'any' ? counts.agent + counts.autopilot : counts[by];
+}

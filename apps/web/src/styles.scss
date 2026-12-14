@@ -528,6 +528,12 @@ html[data-motion='lite'] {
     path.hot {
         animation: none;
     }
+
+    /* Nothing loops. */
+    .quote.reading,
+    .quote .ghost {
+        animation: none !important;
+    }
 }
 
 /* Chosen in Settings. */
@@ -540,12 +546,15 @@ html[data-motion='off'] {
     }
 }
 
+/* Before the app has read the setting; after that the setting decides. */
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation: none !important;
-        transition: none !important;
+    html:not([data-motion]) {
+        *,
+        *::before,
+        *::after {
+            animation: none !important;
+            transition: none !important;
+        }
     }
 }
 

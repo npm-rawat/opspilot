@@ -8,9 +8,8 @@ const FRAME_MS = 100;
 export function animateFavicon(doc: Document = document): void {
     const view = doc.defaultView;
     const link = doc.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (!view || !link || view.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-    }
+    if (!view || !link) return;
+    const still = link.href;
     const strip = new view.Image();
     strip.onload = () => {
         const canvas = doc.createElement('canvas');
@@ -25,6 +24,11 @@ export function animateFavicon(doc: Document = document): void {
         let index = 0;
         view.setInterval(() => {
             if (doc.hidden) return;
+            // Turns only under full animation, as chosen in Settings.
+            if (doc.documentElement.dataset['motion'] !== 'full') {
+                if (link.href !== still) link.href = still;
+                return;
+            }
             link.href = frames[index];
             index = (index + 1) % frames.length;
         }, FRAME_MS);
