@@ -209,6 +209,28 @@ describe('ticket pages', () => {
         expect(button(page, 'Run AI triage again').disabled).toBe(false);
     });
 
+    it('resets a ticket only after a second tap', async () => {
+        const fixture = TestBed.createComponent(TicketDetailPage);
+        fixture.componentRef.setInput('id', ticket.id);
+        TestBed.tick();
+        http.expectOne(`/api/v1/tickets/${ticket.id}`).flush(triaged);
+        await fixture.whenStable();
+        const page = fixture.nativeElement as HTMLElement;
+        document.documentElement.dataset['motion'] = 'off';
+
+        button(page, 'Reset ticket').click();
+        await fixture.whenStable();
+        http.expectNone(`/api/v1/tickets/${ticket.id}/triage`);
+
+        button(page, 'Tap again to reset').click();
+        const call = http.expectOne(`/api/v1/tickets/${ticket.id}/triage`);
+        expect(call.request.method).toBe('DELETE');
+        call.flush(ticket);
+        await fixture.whenStable();
+        expect(text(page)).toContain('Not analysed yet.');
+        delete document.documentElement.dataset['motion'];
+    });
+
     it('saves a changed label as soon as it is picked', async () => {
         const fixture = TestBed.createComponent(TicketDetailPage);
         fixture.componentRef.setInput('id', ticket.id);

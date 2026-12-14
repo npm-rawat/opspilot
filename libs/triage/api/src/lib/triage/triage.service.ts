@@ -189,6 +189,31 @@ export class TriageService {
         return this.tickets.detail(ticketId);
     }
 
+    /**
+     * Takes a ticket back to how it arrived: no labels, approval or team. Earlier
+     * rows stay as history, so only the current one is retired.
+     */
+    async reset(ticketId: string): Promise<TicketDetail> {
+        await this.db.transaction(async (tx) => {
+            if ((await this.lock(tx, ticketId)) === 'resolved') {
+                throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    'ticket_resolved',
+                    'A resolved ticket cannot be reset',
+                );
+            }
+            await tx
+                .update(triageResults)
+                .set({ isCurrent: false })
+                .where(eq(triageResults.ticketId, ticketId));
+            await tx
+                .update(tickets)
+                .set({ status: 'new' })
+                .where(eq(tickets.id, ticketId));
+        });
+        return this.tickets.detail(ticketId);
+    }
+
     private async labelByHand(
         tx: Transaction,
         ticketId: string,

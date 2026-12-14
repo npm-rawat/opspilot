@@ -1,6 +1,11 @@
-<div class="fields" [class.ops-busy]="busy() !== null" [attr.aria-busy]="busy() !== null">
+<div
+    class="fields"
+    [class.clearing]="busy() === 'reset'"
+    [class.ops-busy]="busy() !== null"
+    [attr.aria-busy]="busy() !== null"
+>
     @for (field of fields; track field.key) {
-    <div>
+    <div [class.landed]="landed().has(field.key)">
         <span class="ops-muted">{{ field.name }}</span>
         <ops-dropdown
             placeholder="Choose"
@@ -17,28 +22,48 @@
 <p class="ops-muted">Ask the AI, or choose all four yourself.</p>
 }
 
-<div class="actions">
+<div class="actions" role="group" aria-label="Ticket actions">
     <button
         type="button"
-        class="ops-btn"
-        [class.primary]="!ticket().triage"
+        class="tile ai"
         [disabled]="busy() !== null"
         (click)="classify()"
     >
-        <ops-icon name="spark" />
+        <span class="badge"><ops-icon name="spark" /></span>
         {{ ticket().triage ? 'Run AI triage again' : 'Run AI triage' }}
     </button>
     @if (ticket().triage; as triage) { @if (!triage.approvedBy) {
     <button
         type="button"
-        class="ops-btn primary"
+        class="tile approve"
         [disabled]="busy() !== null"
         (click)="approve()"
     >
-        <ops-icon name="check" />
+        <span class="badge"><ops-icon name="check" /></span>
         Approve
     </button>
-    } }
+    } @else {
+    <button
+        type="button"
+        class="tile revert"
+        [disabled]="busy() !== null"
+        (click)="revertApproval()"
+    >
+        <span class="badge"><ops-icon name="undo" /></span>
+        Revert approval
+    </button>
+    } } @if (ticket().status !== 'resolved' && ticket().status !== 'new') {
+    <button
+        type="button"
+        class="tile reset"
+        [disabled]="busy() !== null"
+        [class.confirm]="confirming()"
+        (click)="reset()"
+    >
+        <span class="badge"><ops-icon name="reset" /></span>
+        {{ confirming() ? 'Tap again to reset' : 'Reset ticket' }}
+    </button>
+    }
 </div>
 
 @if (error()) {
@@ -47,6 +72,6 @@
 
 <ol aria-label="History">
     @for (line of history(); track line) {
-    <li>{{ line }}</li>
+    <li animate.enter="line-in" animate.leave="line-out">{{ line }}</li>
     }
 </ol>

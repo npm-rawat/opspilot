@@ -363,6 +363,31 @@ describe('triage endpoints', () => {
                 .expect(400);
         });
 
+        it('lists everything approved, then resets a ticket to new', async () => {
+            const server = app.getHttpServer();
+            const auth = { authorization: `Bearer ${token}` };
+            const overview = async () =>
+                TriageOverview.parse(
+                    (await request(server).get('/api/v1/triage/overview').set(auth)).body,
+                );
+            const { approved } = await overview();
+            const all = await request(server)
+                .get('/api/v1/tickets?approvedBy=any')
+                .set(auth)
+                .expect(200);
+            const list = TicketListResponse.parse(all.body);
+            expect(list.total).toBe(approved.agent + approved.autopilot);
+
+            const { id } = list.items.find((t) => t.status !== 'resolved')!;
+            const response = await request(server)
+                .delete(`/api/v1/tickets/${id}/triage`)
+                .set(auth)
+                .expect(200);
+            const reset = TicketDetail.parse(response.body);
+            expect(reset.status).toBe('new');
+            expect(reset.triage).toBeNull();
+        });
+
         it('rejects a threshold outside the allowed range', async () => {
             await send('/triage/autopilot', { minConfidence: 0.1 }).expect(400);
         });

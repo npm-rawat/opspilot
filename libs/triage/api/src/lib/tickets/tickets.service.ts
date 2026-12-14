@@ -19,6 +19,7 @@ import {
     gte,
     ilike,
     inArray,
+    isNotNull,
     isNull,
     lt,
     ne,
@@ -55,7 +56,10 @@ function filters(query: TicketListQuery): SQL | undefined {
         max === undefined ? undefined : lt(triageResults.confidence, (max + 0.5) / 100),
         needsYou && ne(tickets.status, 'resolved'),
         needsYou && isNull(triageResults.approvedBy),
-        approvedBy && eq(triageResults.approvedBy, approvedBy),
+        approvedBy === 'any' ? isNotNull(triageResults.approvedBy) : undefined,
+        approvedBy && approvedBy !== 'any'
+            ? eq(triageResults.approvedBy, approvedBy)
+            : undefined,
         status && eq(tickets.status, status),
         category && eq(triageResults.category, category),
         priority && eq(triageResults.priority, priority),

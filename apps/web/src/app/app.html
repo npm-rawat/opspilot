@@ -1,9 +1,12 @@
 <header class="bar">
     <a class="brand" routerLink="/">
-        <picture class="logo">
-            <source srcset="logo-still.png" media="(prefers-reduced-motion: reduce)" />
-            <img src="logo.png" alt="" width="32" height="32" />
-        </picture>
+        <img
+            class="logo"
+            [src]="preferences.motion() === 'full' ? 'logo.png' : 'logo-still.png'"
+            alt=""
+            width="32"
+            height="32"
+        />
         OpsPilot
     </a>
     <nav aria-label="Modules">

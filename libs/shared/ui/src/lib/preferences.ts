@@ -72,10 +72,24 @@ export class Preferences {
         );
     })();
 
+    /** The system asks for less motion; "auto" follows it. */
+    private readonly reducedMotion = (() => {
+        const query = this.document.defaultView?.matchMedia?.(
+            '(prefers-reduced-motion: reduce)',
+        );
+        const reduced = signal(!!query?.matches);
+        query?.addEventListener?.('change', () => {
+            reduced.set(query.matches);
+            this.paint();
+        });
+        return reduced;
+    })();
+
     /** The animation level in use, with "auto" resolved for this device. */
     readonly motion = computed(() => {
         const { motion } = this.saved();
         if (motion !== 'auto') return motion;
+        if (this.reducedMotion()) return 'off';
         return this.weakDevice ? 'lite' : 'full';
     });
 

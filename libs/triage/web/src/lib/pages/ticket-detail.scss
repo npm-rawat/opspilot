@@ -78,6 +78,12 @@
     }
 }
 
+.close {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+}
+
 ops-skeleton {
     margin-top: 14px;
 }
@@ -167,5 +173,98 @@ mark {
 @media (max-width: 559.98px) {
     .quote {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* While the model reads, a light passes over the message. */
+.reading {
+    background:
+        linear-gradient(100deg, transparent 35%, var(--ops-tint) 50%, transparent 65%) 0
+            0 / 300% 100%,
+        var(--ops-soft);
+    animation: read 1.3s linear infinite;
+
+    mark {
+        border-color: transparent;
+        background: none;
+        color: inherit;
+    }
+}
+
+/* Then the telling words are marked from left to right. */
+.revealed mark {
+    background: linear-gradient(var(--ops-tint), var(--ops-tint)) 0 0 / 100% 100%
+        no-repeat;
+    box-decoration-break: slice;
+    animation: sweep 0.9s 0.15s var(--ops-ios) both;
+}
+
+.ghost {
+    display: block;
+    height: 9px;
+    margin-top: 7px;
+    border-radius: 6px;
+    background: var(--ops-soft);
+    animation: pulse 1s ease-in-out infinite alternate;
+
+    &.short {
+        width: 60%;
+    }
+}
+
+@keyframes read {
+    from {
+        background-position:
+            100% 0,
+            0 0;
+    }
+
+    to {
+        background-position:
+            0 0,
+            0 0;
+    }
+}
+
+@keyframes sweep {
+    from {
+        background-size: 0 100%;
+        border-bottom-color: transparent;
+    }
+}
+
+@keyframes pulse {
+    to {
+        opacity: 0.35;
+    }
+}
+
+/* Reset: the mark draws back and the note fades, then the empty note rises. */
+.clearing mark {
+    background: linear-gradient(var(--ops-tint), var(--ops-tint)) 0 0 / 100% 100%
+        no-repeat;
+    box-decoration-break: slice;
+    animation: sweep 0.45s var(--ops-ios) reverse forwards;
+}
+
+.clearing .note {
+    animation: note-out 0.45s var(--ops-ios) forwards;
+}
+
+.cleared .note {
+    animation: note-in 0.4s var(--ops-ios);
+}
+
+@keyframes note-out {
+    to {
+        opacity: 0;
+        transform: translateX(14px);
+    }
+}
+
+@keyframes note-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
     }
 }

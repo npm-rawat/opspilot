@@ -7,9 +7,14 @@
 ></a>
 
 <section class="sheet" aria-label="Ticket">
-    <a class="ops-btn" routerLink="../.." queryParamsHandling="preserve">
+    <a
+        class="ops-btn close"
+        routerLink="../.."
+        queryParamsHandling="preserve"
+        aria-label="Close"
+        title="Close (Esc)"
+    >
         <ops-icon name="close" />
-        Close
     </a>
 
     @if (error()) {
@@ -31,7 +36,13 @@
         </div>
     </div>
 
-    <div class="quote">
+    <div
+        class="quote"
+        [class.reading]="analysis() === 'running'"
+        [class.revealed]="analysis() === 'done'"
+        [class.clearing]="analysis() === 'clearing'"
+        [class.cleared]="analysis() === 'cleared'"
+    >
         <div aria-label="Conversation">
             @for (message of messages(); track message.id) {
             <p class="body">
@@ -41,11 +52,20 @@
             }
         </div>
         <div class="note">
-            @if (t.triage; as triage) {
+            @if (analysis() === 'running') {
+            <b>Analysing…</b>
+            <span class="ghost"></span><span class="ghost"></span
+            ><span class="ghost short"></span>
+            } @else if (t.triage; as triage) {
             <b>{{ triage.confidence === null ? 'Summary' : 'AI summary' }}</b>
-            {{ triage.summary }}
+            <ops-typed [text]="triage.summary" [typing]="analysis() === 'done'" />
             <b>Why {{ labelText(triage.priority) }}?</b>
-            {{ rubric[triage.priority] }}. } @else { Not analysed yet. }
+            <ops-typed
+                [text]="rubric[triage.priority] + '.'"
+                [typing]="analysis() === 'done'"
+                [delay]="triage.summary.length * 18"
+            />
+            } @else { Not analysed yet. }
         </div>
     </div>
 
@@ -53,6 +73,7 @@
         [ticket]="t"
         (changed)="ticket.set($event)"
         (stale)="ticket.reload()"
+        (analysis)="analysis.set($event)"
     />
     } } @else {
     <ops-skeleton kind="ticket" />

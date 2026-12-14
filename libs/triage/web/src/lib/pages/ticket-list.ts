@@ -49,6 +49,7 @@ import {
 } from '../components/widget-detail';
 import {
     APPROVALS,
+    approvedCount,
     LABEL_FIELDS,
     labelText,
     STATUS_OPTIONS,
@@ -221,7 +222,7 @@ export class TicketList {
             ? this.overview.value().approved
             : undefined;
         const approvals = APPROVALS.filter(
-            ({ by }) => counts?.[by] || approvedBy === by,
+            ({ by }) => approvedCount(counts, by) || approvedBy === by,
         ).map(({ by, text }) => ({ value: BY + by, text }));
         return [
             {
