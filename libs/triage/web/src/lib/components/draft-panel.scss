@@ -1,0 +1,80 @@
+:host {
+    display: block;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ops-line);
+}
+
+h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+}
+
+.writing {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 120px;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--ops-line);
+    border-radius: 18px;
+    background: var(--ops-soft);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.draft {
+    display: block;
+    animation: draft-in 0.3s var(--ops-ios);
+}
+
+/* The same caret as the AI summary. */
+.caret {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-right: -2px;
+    background: var(--ops-accent);
+    vertical-align: text-bottom;
+}
+
+.square {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: currentcolor;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.danger {
+    color: var(--mat-sys-error);
+}
+
+.note {
+    margin: 8px 0 0;
+    font-size: 12px;
+}
+
+.actions .note {
+    margin: 0;
+}
+
+.warning,
+.error {
+    color: var(--mat-sys-error);
+}
+
+@keyframes draft-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}

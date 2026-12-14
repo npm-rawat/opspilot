@@ -1,31 +1,30 @@
-/* A side panel on wide screens, a bottom sheet on phones. */
+/* A dialog over the list or board. */
 .scrim {
     position: fixed;
     inset: 0;
     z-index: 30;
-    background: #0a0a2052;
+    background: #0a0a2099;
     animation: fade 0.22s var(--ops-ios);
 }
 
 .sheet {
     position: fixed;
     z-index: 31;
-    top: 10px;
-    right: 10px;
-    bottom: 10px;
+    inset: 3vh 0;
     box-sizing: border-box;
-    width: min(520px, calc(100% - 20px));
+    width: min(760px, calc(100% - 20px));
+    margin: 0 auto;
     overflow: auto;
     padding: 20px 22px;
     border: 1px solid var(--ops-rim);
-    border-radius: 38px;
+    border-radius: 34px;
     background: linear-gradient(
         160deg,
         color-mix(in srgb, var(--ops-panel) 97%, #ff7ab6),
         color-mix(in srgb, var(--ops-panel) 95%, #4fc3ff)
     );
-    box-shadow: -24px 0 60px #0004;
-    animation: slide-in 0.25s var(--ops-ios);
+    box-shadow: 0 30px 80px #0006;
+    animation: pop-in 0.25s var(--ops-ios);
 }
 
 @keyframes fade {
@@ -34,15 +33,10 @@
     }
 }
 
-@keyframes slide-in {
+@keyframes pop-in {
     from {
-        transform: translateX(112%);
-    }
-}
-
-@keyframes slide-up {
-    from {
-        transform: translateY(108%);
+        opacity: 0;
+        transform: translateY(24px) scale(0.96);
     }
 }
 
@@ -54,7 +48,7 @@
     }
 
     .sheet {
-        animation: slide-out 0.22s ease-in forwards;
+        animation: pop-out 0.22s ease-in forwards;
     }
 }
 
@@ -64,23 +58,30 @@
     }
 }
 
-@keyframes slide-out {
+@keyframes pop-out {
     to {
         opacity: 0;
-        transform: translateX(60%);
+        transform: translateY(16px) scale(0.97);
     }
 }
 
-@keyframes slide-down {
-    to {
-        opacity: 0;
-        transform: translateY(60%);
-    }
+/* The scrollbar stops short of the rounded corners. */
+.sheet::-webkit-scrollbar-track {
+    margin: 30px 0;
 }
 
+.trail {
+    margin-bottom: 12px;
+}
+
+/* Sits on the coloured strip of the boarding pass. */
 .close {
-    width: 40px;
-    height: 40px;
+    position: absolute;
+    z-index: 2;
+    top: 26px;
+    right: 30px;
+    width: 36px;
+    height: 36px;
     padding: 0;
 }
 
@@ -90,24 +91,6 @@ ops-skeleton {
 
 .error {
     color: var(--mat-sys-error);
-}
-
-.top {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 6px 0 14px;
-
-    p {
-        margin: 2px 0 0;
-    }
-}
-
-h1 {
-    margin: 0;
-    font-size: 19px;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
 }
 
 .quote {
@@ -157,16 +140,15 @@ mark {
 
 @media (max-width: 699.98px) {
     .sheet {
-        top: 8vh;
-        right: 0;
-        bottom: 0;
-        width: 100%;
-        border-radius: 36px 36px 0 0;
-        animation-name: slide-up;
+        inset: 10px 0;
+        width: calc(100% - 12px);
+        padding: 16px 14px;
+        border-radius: 28px;
     }
 
-    :host(.closing) .sheet {
-        animation-name: slide-down;
+    .close {
+        top: 22px;
+        right: 22px;
     }
 }
 
@@ -267,4 +249,19 @@ mark {
         opacity: 0;
         transform: translateY(8px);
     }
+}
+
+/* The ticket's own page: no panel, no scrim, the page scrolls. */
+/* The editor's toolbar sticks below the app bar. */
+:host(.full) {
+    --ops-editor-top: 76px;
+}
+
+:host(.full) .sheet {
+    position: static;
+    width: min(880px, 100%);
+    margin: 0 auto 24px;
+    overflow: visible;
+    box-shadow: none;
+    animation: none;
 }

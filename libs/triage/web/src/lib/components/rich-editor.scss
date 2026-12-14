@@ -1,0 +1,291 @@
+ops-rich-editor {
+    display: block;
+
+    &.editable {
+        border: 1px solid var(--ops-line);
+        border-radius: 18px;
+        background: var(--ops-soft);
+
+        &:focus-within {
+            border-color: var(--ops-accent);
+        }
+    }
+
+    /* A dialog like the ticket's, over a dimmed page. */
+    &.expanded {
+        border-color: transparent;
+        background: none;
+
+        &::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: #0a0a2099;
+            animation: veil 0.3s var(--ops-ios);
+        }
+
+        .frame {
+            position: fixed;
+            inset: 3vh 0;
+            z-index: 61;
+            box-sizing: border-box;
+            width: min(760px, calc(100% - 20px));
+            margin: 0 auto;
+            overflow: auto;
+            border: 1px solid var(--ops-rim);
+            border-radius: 34px;
+            background: var(--ops-panel);
+            box-shadow: 0 30px 80px #0006;
+        }
+
+        .tools {
+            top: 0;
+            border-radius: 0;
+
+            .bar {
+                padding: 12px 18px;
+            }
+        }
+
+        .ProseMirror {
+            min-height: calc(94vh - 130px);
+            padding: 18px 22px;
+        }
+    }
+
+    &.expanded.closing::before {
+        animation: veil 0.3s var(--ops-ios) reverse forwards;
+    }
+
+    @keyframes veil {
+        from {
+            opacity: 0;
+        }
+    }
+
+    .bar {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--ops-line);
+
+        > button {
+            display: grid;
+            place-content: center;
+            min-width: 30px;
+            height: 30px;
+        }
+
+        > .wide {
+            min-width: 108px;
+        }
+
+        > i {
+            width: 1px;
+            height: 18px;
+            margin: 0 3px;
+            background: var(--ops-line);
+        }
+
+        svg {
+            width: 17px;
+            height: 17px;
+            fill: none;
+            stroke: currentcolor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .letter {
+            border-bottom: 3px solid var(--ops-accent);
+            line-height: 1.1;
+        }
+    }
+
+    /* Stays in reach while a long reply scrolls; -20px is the ticket dialog's padding. */
+    .tools {
+        position: sticky;
+        top: var(--ops-editor-top, -20px);
+        z-index: 4;
+        border-radius: 17px 17px 0 0;
+        background: var(--ops-panel);
+    }
+
+    .context {
+        font-size: 12px;
+
+        > button {
+            padding: 0 8px;
+        }
+    }
+
+    .bar button {
+        padding: 0 6px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover:enabled,
+        &.on,
+        &[aria-expanded='true'] {
+            background: var(--ops-tint);
+        }
+
+        &:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
+    }
+
+    .menu {
+        position: absolute;
+        top: calc(100% + 2px);
+        left: 8px;
+        z-index: 5;
+        display: grid;
+        width: min(260px, calc(100% - 16px));
+        max-height: 280px;
+        overflow: auto;
+        padding: 6px;
+        border: 1px solid var(--ops-line);
+        border-radius: 14px;
+        background: var(--ops-panel);
+        box-shadow: var(--ops-shadow);
+
+        button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 10px;
+            text-align: left;
+        }
+
+        small {
+            color: var(--ops-muted);
+            font-size: 11px;
+        }
+
+        .h1 {
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .h2 {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .h3 {
+            font-size: 15px;
+            font-weight: 700;
+        }
+    }
+
+    .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px;
+
+        button {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+        }
+    }
+
+    .emoji {
+        display: flex;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--ops-line);
+
+        button {
+            padding: 5px;
+            font-size: 17px;
+        }
+    }
+
+    .link {
+        display: flex;
+        gap: 4px;
+        width: min(340px, calc(100% - 16px));
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 6px 10px;
+            border: 1px solid var(--ops-line);
+            border-radius: 8px;
+            background: var(--ops-soft);
+            color: var(--ops-text);
+            font: inherit;
+        }
+    }
+
+    .status {
+        margin: 0;
+        padding: 6px 16px;
+        color: var(--ops-muted);
+        font-size: 12px;
+    }
+
+    .problem {
+        color: var(--mat-sys-error);
+    }
+}
+
+/* The `/` list sits on the body, above the ticket panel. */
+.ops-slash {
+    position: fixed;
+    z-index: 70;
+    display: grid;
+    width: 240px;
+    max-height: 260px;
+    overflow: auto;
+    padding: 6px;
+    border: 1px solid var(--ops-line);
+    border-radius: 14px;
+    background: var(--ops-panel);
+    box-shadow: var(--ops-shadow);
+
+    button {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: var(--ops-text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &[aria-selected='true'],
+        &:hover {
+            background: var(--ops-tint);
+        }
+    }
+
+    small {
+        color: var(--ops-muted);
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 699.98px) {
+    ops-rich-editor.expanded .frame {
+        inset: 10px 0;
+        width: calc(100% - 12px);
+        border-radius: 28px;
+    }
+}

@@ -83,6 +83,11 @@ export class AutopilotService {
             }
         }
 
+        const [resolved] = await this.db
+            .select({ total: count() })
+            .from(tickets)
+            .where(eq(tickets.status, 'resolved'));
+
         const approved = zeros(ApprovalSource.options);
         const totals = await this.db
             .select({ source: triageResults.approvedBy, total: count() })
@@ -110,6 +115,7 @@ export class AutopilotService {
 
         return {
             open: rows.length,
+            resolved: resolved?.total ?? 0,
             approved,
             scores,
             needsYou,

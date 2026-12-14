@@ -1,0 +1,44 @@
+<div class="head">
+    <h2 id="quota">AI quota today</h2>
+    <button type="button" class="ops-btn" (click)="quota.reload()">Refresh</button>
+</div>
+@if (quota.error()) {
+<p class="error" role="alert">The quota could not be loaded.</p>
+} @else if (quota.hasValue()) { @if (quota.value(); as q) {
+<div class="model">
+    <p>
+        <b>This app, all models</b>
+        <span>{{ q.app.used }} of {{ q.app.limit }} calls used</span>
+    </p>
+    <meter min="0" max="100" [value]="share(q.app.used, q.app.limit)"></meter>
+</div>
+@for (m of q.models; track m.provider + m.model) {
+<div class="model">
+    <p>
+        <b>{{ m.model }}</b>
+        <span class="left" [class.none]="m.remaining === 0">
+            {{ m.remaining === null ? 'No known limit' : m.remaining + ' calls left' }}
+        </span>
+    </p>
+    <small
+        >{{ m.provider }} · @for (t of m.tasks; track t.task) { {{ use(t) }}{{ $last ? ''
+        : ', ' }} }</small
+    >
+    <meter min="0" max="100" [value]="share(m.requests.used, m.requests.limit)"></meter>
+    <small>
+        {{ m.requests.used }}{{ m.requests.limit ? ' of ' + m.requests.limit : '' }} calls
+        · {{ m.tokens.used | number }}{{ m.tokens.limit ? ' of ' + (m.tokens.limit |
+        number) : '' }} tokens
+    </small>
+</div>
+} @empty {
+<p class="ops-muted">No AI provider is configured.</p>
+}
+<p class="ops-muted foot">
+    Counted from this app's own calls since {{ q.since | date: 'short' }}. "Calls left"
+    never exceeds what is left of this app's own daily cap. The provider's own reset time
+    can differ, and the quota is shared by everyone using this demo.
+</p>
+} } @else {
+<p class="ops-muted">Loading…</p>
+}

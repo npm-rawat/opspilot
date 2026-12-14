@@ -1,35 +1,63 @@
 <ul class="ops-glass">
-    @for (ticket of tickets(); track ticket.id) {
+    @if (tickets().length) {
+    <li class="all">
+        <ops-select-box
+            [checked]="all()"
+            [label]="
+                tickets().length > limit()
+                    ? 'Select the first ' + limit() + ' tickets'
+                    : 'Select all tickets on this page'
+            "
+            (flip)="toggledAll.emit(all() !== 'true')"
+        />
+        <span
+            class="ops-muted"
+            aria-hidden="true"
+            (click)="toggledAll.emit(all() !== 'true')"
+        >
+            {{ tickets().length > limit() ? 'Select first ' + limit() : 'Select all' }}
+        </span>
+    </li>
+    } @for (ticket of tickets(); track ticket.id) {
     <li
         animate.enter="row-in"
         [animate.leave]="shrinking() ? 'row-out' : ''"
         [style.--i]="$index % 10"
         [style.--r]="$count - 1 - $index"
         [class.picked]="selected().has(ticket.id)"
+        [class.zapped]="triaged().has(ticket.id)"
     >
-        <button
-            type="button"
-            class="check"
-            role="checkbox"
-            [attr.aria-checked]="selected().has(ticket.id)"
-            [attr.aria-label]="'Select ' + ticket.subject"
-            (click)="toggled.emit(ticket.id)"
-        >
-            @if (selected().has(ticket.id)) {
-            <ops-icon name="check" />
-            }
-        </button>
+        @if (triaged().has(ticket.id)) {
+        <span class="ops-zap" aria-hidden="true"></span>
+        }
+        <ops-select-box
+            [checked]="selected().has(ticket.id) ? 'true' : 'false'"
+            [label]="'Select ' + ticket.subject"
+            [blocked]="selected().size >= limit() && !selected().has(ticket.id)"
+            (flip)="toggled.emit(ticket.id)"
+        />
         <ops-confidence-ring
             [priority]="ticket.triage?.priority ?? null"
             [confidence]="ticket.triage?.confidence ?? null"
         />
-        <a
-            class="title"
-            [routerLink]="['tickets', ticket.id]"
-            queryParamsHandling="preserve"
-        >
+        <div class="title">
             <span class="subject">
-                <b>{{ ticket.subject }}</b>
+                <a
+                    class="key"
+                    [routerLink]="['browse', ticketKey(ticket.number)]"
+                    queryParamsHandling="preserve"
+                    title="Open as a full page"
+                >
+                    {{ ticketKey(ticket.number) }}
+                </a>
+                <!-- Stretched over the title area: the dialog opens anywhere in it. -->
+                <a
+                    class="open"
+                    [routerLink]="['tickets', ticket.id]"
+                    queryParamsHandling="preserve"
+                >
+                    <b>{{ ticket.subject }}</b>
+                </a>
                 @if (ticket.triage?.approvedBy; as by) {
                 <span class="flown">
                     <ops-icon [name]="by === 'autopilot' ? 'plane' : 'check'" />
@@ -54,7 +82,7 @@
             } @else {
             <small>{{ ticket.customer.name }} · {{ labelText(ticket.channel) }}</small>
             }
-        </a>
+        </div>
         <span class="ops-pill category">
             @if (ticket.triage; as triage) {
             <mat-icon

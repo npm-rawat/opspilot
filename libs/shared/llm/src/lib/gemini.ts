@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LlmError } from './errors';
-import { parseModelJson, postJson } from './http';
-import type { LlmProvider, LlmRequest, LlmResult } from './types';
+import { parseModelJson, postJson, serverSentData } from './http';
+import type { LlmChunk, LlmProvider, LlmRequest, LlmResult, LlmUsage } from './types';
 
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -32,6 +32,12 @@ const Generation = z.object({
     }),
 });
 
+/** A stream sends the same shape in pieces, so any part may be missing. */
+const StreamEvent = z.object({
+    candidates: z.array(Generation.shape.candidates.element).optional(),
+    usageMetadata: Generation.shape.usageMetadata.optional(),
+});
+
 export interface GeminiOptions {
     apiKey: string;
     model: string;
@@ -50,29 +56,10 @@ export class GeminiProvider implements LlmProvider {
 
     async generateJson(req: LlmRequest, jsonSchema: object): Promise<LlmResult<unknown>> {
         const started = Date.now();
-        const body = {
-            systemInstruction: { parts: [{ text: req.system }] },
-            contents: [{ role: 'user', parts: [{ text: req.user }] }],
-            generationConfig: {
-                temperature: req.temperature,
-                maxOutputTokens: req.maxOutputTokens,
-                responseMimeType: 'application/json',
-                responseJsonSchema: jsonSchema,
-                ...(req.reasoningEffort && {
-                    thinkingConfig: { thinkingLevel: req.reasoningEffort },
-                }),
-            },
-        };
-
-        const response = await postJson(
-            `${this.options.baseUrl ?? DEFAULT_BASE_URL}/models/${this.model}:generateContent`,
-            // The key goes in a header so it never appears in a logged URL.
-            { 'x-goog-api-key': this.options.apiKey },
-            body,
-            req.timeoutMs ?? 60_000,
-            this.options.fetch,
-        );
-        if (!response.ok) throw await toError(response);
+        const response = await this.post(req, 'generateContent', {
+            responseMimeType: 'application/json',
+            responseJsonSchema: jsonSchema,
+        });
 
         const parsed = Generation.safeParse(await response.json().catch(() => null));
         if (!parsed.success) {
@@ -85,23 +72,81 @@ export class GeminiProvider implements LlmProvider {
                 `Gemini stopped early: ${candidate.finishReason}`,
             );
         }
-        const text = (candidate.content?.parts ?? [])
-            .filter((part) => !part.thought)
-            .map((part) => part.text ?? '')
-            .join('');
-        const usage = parsed.data.usageMetadata;
         return {
-            data: parseModelJson(text),
+            data: parseModelJson(answerText(candidate)),
             provider: this.id,
             model: this.model,
-            usage: {
-                inputTokens: usage.promptTokenCount,
-                // Thinking tokens are billed as output.
-                outputTokens: usage.candidatesTokenCount + usage.thoughtsTokenCount,
-            },
+            usage: toUsage(parsed.data.usageMetadata),
             latencyMs: Date.now() - started,
         };
     }
+
+    async *streamText(req: LlmRequest): AsyncGenerator<LlmChunk> {
+        const response = await this.post(req, 'streamGenerateContent?alt=sse');
+        let finish: string | undefined;
+        let usage: LlmUsage | undefined;
+        for await (const data of serverSentData(response)) {
+            const event = StreamEvent.safeParse(data);
+            if (!event.success) {
+                throw new LlmError('error', 'Unexpected stream shape from Gemini');
+            }
+            const candidate = event.data.candidates?.[0];
+            finish = candidate?.finishReason ?? finish;
+            // Counts grow as the answer does; the last ones are the totals.
+            if (event.data.usageMetadata) usage = toUsage(event.data.usageMetadata);
+            const text = candidate ? answerText(candidate) : '';
+            if (text) yield { text };
+        }
+        if (finish !== 'STOP') {
+            throw finish
+                ? new LlmError('invalid', `Gemini stopped early: ${finish}`)
+                : new LlmError('error', 'The Gemini stream ended early');
+        }
+        if (usage) yield { text: '', usage };
+    }
+
+    private async post(
+        req: LlmRequest,
+        method: string,
+        output: object = {},
+    ): Promise<Response> {
+        const response = await postJson(
+            `${this.options.baseUrl ?? DEFAULT_BASE_URL}/models/${this.model}:${method}`,
+            // The key goes in a header so it never appears in a logged URL.
+            { 'x-goog-api-key': this.options.apiKey },
+            {
+                systemInstruction: { parts: [{ text: req.system }] },
+                contents: [{ role: 'user', parts: [{ text: req.user }] }],
+                generationConfig: {
+                    temperature: req.temperature,
+                    maxOutputTokens: req.maxOutputTokens,
+                    ...output,
+                    ...(req.reasoningEffort && {
+                        thinkingConfig: { thinkingLevel: req.reasoningEffort },
+                    }),
+                },
+            },
+            req.signal ?? req.timeoutMs ?? 60_000,
+            this.options.fetch,
+        );
+        if (!response.ok) throw await toError(response);
+        return response;
+    }
+}
+
+function answerText(candidate: z.infer<typeof Generation>['candidates'][number]): string {
+    return (candidate.content?.parts ?? [])
+        .filter((part) => !part.thought)
+        .map((part) => part.text ?? '')
+        .join('');
+}
+
+function toUsage(usage: z.infer<typeof Generation>['usageMetadata']): LlmUsage {
+    return {
+        inputTokens: usage.promptTokenCount,
+        // Thinking tokens are billed as output.
+        outputTokens: usage.candidatesTokenCount + usage.thoughtsTokenCount,
+    };
 }
 
 const ErrorBody = z.object({

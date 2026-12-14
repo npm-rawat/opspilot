@@ -24,6 +24,9 @@ services:
             generateValue: true
           - key: DATABASE_URL
             sync: false
+          # Set by Render's Cloudflare edge; the per-IP AI limit counts by it.
+          - key: CLIENT_IP_HEADER
+            value: cf-connecting-ip
           - key: WEB_ORIGIN
             sync: false
           - key: GEMINI_API_KEY

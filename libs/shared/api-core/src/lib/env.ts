@@ -23,8 +23,28 @@ export const Env = z.object({
     LLM_CLASSIFY: z
         .string()
         .default('gemini:gemini-3.5-flash-lite,groq:openai/gpt-oss-20b'),
+    LLM_DRAFT: z
+        .string()
+        .default('groq:openai/gpt-oss-120b,gemini:gemini-3.5-flash-lite'),
     LLM_DAILY_CALL_CAP: z.coerce.number().int().min(0).default(300),
+    /** AI requests one IP may make, over all routes that call an LLM. */
+    LLM_IP_CALLS_PER_MINUTE: z.coerce.number().int().min(0).default(10),
+    LLM_IP_CALLS_PER_DAY: z.coerce.number().int().min(0).default(30),
+    /**
+     * Header the host's edge sets with the visitor's IP, such as
+     * `cf-connecting-ip`. Set it only behind a proxy that overwrites it.
+     */
+    CLIENT_IP_HEADER: z.string().toLowerCase().optional(),
     PROMPT_CLASSIFY: z.string().default('v2'),
+    PROMPT_DRAFT: z.string().default('v1'),
+    /** Free-tier limits shown in Settings: `provider:model=requests/tokens` a day. */
+    LLM_LIMITS: z
+        .string()
+        .default(
+            'groq:openai/gpt-oss-120b=100/200000,groq:openai/gpt-oss-20b=100/200000,gemini:gemini-3.5-flash-lite=500/',
+        ),
+    /** Upload space for reply images and videos, in the database. */
+    ATTACHMENTS_MAX_TOTAL_MB: z.coerce.number().int().min(0).default(100),
     /** A provider without a key is skipped. */
     GEMINI_API_KEY: z.string().optional(),
     GROQ_API_KEY: z.string().optional(),

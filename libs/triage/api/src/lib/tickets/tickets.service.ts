@@ -3,6 +3,7 @@ import { ApiException } from '@opspilot/shared/api-core';
 import { customers, DATABASE, type Database } from '@opspilot/shared/db';
 import {
     quoteFor,
+    ticketNumber,
     type LabelOverrides,
     type TicketDetail,
     type TicketListQuery,
@@ -23,6 +24,7 @@ import {
     isNull,
     lt,
     ne,
+    or,
     type SQL,
     sql,
 } from 'drizzle-orm';
@@ -47,6 +49,15 @@ const ORDER: Readonly<Record<TicketSort, SQL[]>> = {
 /** Makes `%`, `_` and `\` in a search term match themselves. */
 const escapeLike = (term: string) => term.replace(/[\\%_]/g, '\\$&');
 
+/** By subject, and by ticket key when the term is one. */
+function search(term: string): SQL | undefined {
+    const number = ticketNumber(term);
+    return or(
+        ilike(tickets.subject, `%${escapeLike(term)}%`),
+        number === null ? undefined : eq(tickets.number, number),
+    );
+}
+
 function filters(query: TicketListQuery): SQL | undefined {
     const { status, category, priority, team, needsYou, approvedBy, q } = query;
     const { confidenceMin: min, confidenceMax: max } = query;
@@ -64,7 +75,7 @@ function filters(query: TicketListQuery): SQL | undefined {
         category && eq(triageResults.category, category),
         priority && eq(triageResults.priority, priority),
         team && eq(triageResults.teamId, team),
-        q ? ilike(tickets.subject, `%${escapeLike(q)}%`) : undefined,
+        q ? search(q) : undefined,
     );
 }
 
@@ -92,6 +103,7 @@ function toTriage(row: TriageRow): TriageResult {
 function toTicket(row: typeof tickets.$inferSelect) {
     return {
         id: row.id,
+        number: row.number,
         subject: row.subject,
         channel: row.channel,
         status: row.status,
@@ -166,6 +178,16 @@ export class TicketsService {
         return first;
     }
 
+    /** The ID behind a ticket key. */
+    async idOf(number: number): Promise<string> {
+        const [row] = await this.db
+            .select({ id: tickets.id })
+            .from(tickets)
+            .where(eq(tickets.number, number));
+        if (!row) throw ticketNotFound();
+        return row.id;
+    }
+
     async detail(id: string): Promise<TicketDetail> {
         const [row] = await this.db
             .select({ ticket: tickets, customer: customers, triage: triageResults })
@@ -195,6 +217,7 @@ export class TicketsService {
                 id: m.id,
                 author: m.author,
                 body: m.body,
+                doc: m.doc as TicketDetail['messages'][number]['doc'],
                 createdAt: m.createdAt.toISOString(),
             })),
             triage: row.triage && toTriage(row.triage),

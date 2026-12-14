@@ -14,6 +14,8 @@ export interface LlmCallRecord {
     inputTokens: number;
     outputTokens: number;
     latencyMs: number;
+    /** Streams only. */
+    firstTokenMs?: number;
     status: LlmCallStatus;
     attempt: number;
     isFallback: boolean;
@@ -44,6 +46,34 @@ export interface RoutedResult<T> {
     callId: string;
     provider: string;
     model: string;
+}
+
+export interface TextTask {
+    task: string;
+    module: string;
+    requestId: string;
+    promptVersion: string;
+    request: LlmRequest;
+    /** How long a provider may take to start writing, and to finish. */
+    firstTokenTimeoutMs: number;
+    timeoutMs: number;
+}
+
+export type TextEvent =
+    | { type: 'start'; provider: string; model: string }
+    | { type: 'token'; text: string }
+    | { type: 'done'; callId: string; usage: LlmUsage; latencyMs: number };
+
+/** A stream that was cancelled, or that broke after text had been sent. */
+export class LlmStreamError extends Error {
+    constructor(
+        readonly reason: 'cancelled' | 'interrupted',
+        /** The call record of the broken attempt. */
+        readonly callId: string,
+    ) {
+        super(`The stream was ${reason}`);
+        this.name = 'LlmStreamError';
+    }
 }
 
 export type UnavailableReason = 'not_configured' | 'daily_cap' | 'all_failed';
@@ -83,14 +113,7 @@ export class LlmRouter {
     ) {}
 
     async generateJson<T>(task: JsonTask<T>): Promise<RoutedResult<T>> {
-        const chain = this.routes[task.task] ?? [];
-        if (!chain.length) {
-            throw new LlmUnavailableError(
-                'not_configured',
-                `No LLM provider is configured for "${task.task}"`,
-            );
-        }
-
+        const chain = this.chain(task.task);
         let attempt = 0;
         for (const [position, provider] of chain.entries()) {
             let request = task.request;
@@ -148,6 +171,141 @@ export class LlmRouter {
             'all_failed',
             `Every LLM provider for "${task.task}" failed`,
         );
+    }
+
+    /**
+     * Streams plain text. Until the first piece arrives this retries and falls back
+     * like `generateJson`; after that a failure ends the stream, so one answer never
+     * comes from two models.
+     */
+    async *streamText(
+        task: TextTask,
+        signal?: AbortSignal,
+    ): AsyncGenerator<TextEvent, void> {
+        const chain = this.chain(task.task);
+        let attempt = 0;
+        for (const [position, provider] of chain.entries()) {
+            for (let retried = false; ; retried = true) {
+                await this.checkCap();
+                attempt++;
+                const started = Date.now();
+                let firstTokenMs: number | undefined;
+                let usage: LlmUsage | undefined;
+                let logged = false;
+                const record = (status: LlmCallStatus) => {
+                    logged = true;
+                    return this.log.record({
+                        requestId: task.requestId,
+                        module: task.module,
+                        task: task.task,
+                        promptVersion: task.promptVersion,
+                        provider: provider.id,
+                        model: provider.model,
+                        inputTokens: usage?.inputTokens ?? 0,
+                        outputTokens: usage?.outputTokens ?? 0,
+                        latencyMs: Date.now() - started,
+                        firstTokenMs,
+                        status,
+                        attempt,
+                        isFallback: position > 0,
+                    });
+                };
+
+                const deadline = new AbortController();
+                const expire = () => deadline.abort();
+                const firstTimer = setTimeout(expire, task.firstTokenTimeoutMs);
+                const totalTimer = setTimeout(expire, task.timeoutMs);
+                const stop = signal
+                    ? AbortSignal.any([signal, deadline.signal])
+                    : deadline.signal;
+                let failure: LlmError;
+                try {
+                    const request = { ...task.request, signal: stop };
+                    stop.throwIfAborted();
+                    for await (const chunk of provider.streamText(request)) {
+                        stop.throwIfAborted();
+                        usage = chunk.usage ?? usage;
+                        if (!chunk.text) continue;
+                        if (firstTokenMs === undefined) {
+                            firstTokenMs = Date.now() - started;
+                            clearTimeout(firstTimer);
+                            yield {
+                                type: 'start',
+                                provider: provider.id,
+                                model: provider.model,
+                            };
+                        }
+                        yield { type: 'token', text: chunk.text };
+                    }
+                    if (firstTokenMs === undefined) {
+                        throw new LlmError('invalid', 'The model returned no text');
+                    }
+                    const latencyMs = Date.now() - started;
+                    yield {
+                        type: 'done',
+                        callId: await record('ok'),
+                        usage: usage ?? { inputTokens: 0, outputTokens: 0 },
+                        latencyMs,
+                    };
+                    return;
+                } catch (error) {
+                    if (logged) throw error;
+                    if (signal?.aborted) {
+                        throw new LlmStreamError('cancelled', await record('error'));
+                    }
+                    if (deadline.signal.aborted) {
+                        failure = new LlmError('timeout', 'The model took too long');
+                    } else if (error instanceof LlmError) {
+                        failure = error;
+                    } else {
+                        throw error;
+                    }
+                    const callId = await record(failure.kind);
+                    this.options.onFailure?.(
+                        `${provider.id}:${provider.model} attempt ${attempt} ${failure.kind}: ${failure.message}`,
+                    );
+                    if (firstTokenMs !== undefined) {
+                        throw new LlmStreamError('interrupted', callId);
+                    }
+                } finally {
+                    clearTimeout(firstTimer);
+                    clearTimeout(totalTimer);
+                    // The consumer walked away from the stream.
+                    if (!logged) await record('error');
+                }
+
+                const wait = retried ? null : this.retryDelay(failure);
+                if (wait === null) break;
+                if (wait > 0) await this.sleep(wait);
+            }
+        }
+        throw new LlmUnavailableError(
+            'all_failed',
+            `Every LLM provider for "${task.task}" failed`,
+        );
+    }
+
+    /** Which models are set up, and for what. */
+    configured(): { task: string; provider: string; model: string; fallback: boolean }[] {
+        return Object.entries(this.routes).flatMap(([task, chain]) =>
+            chain.map((provider, position) => ({
+                task,
+                provider: provider.id,
+                model: provider.model,
+                fallback: position > 0,
+            })),
+        );
+    }
+
+    private chain(task: string): readonly LlmProvider[] {
+        const chain = this.routes[task] ?? [];
+        if (!chain.length) {
+            throw new LlmUnavailableError(
+                'not_configured',
+                `No LLM provider is configured for "${task}"`,
+            );
+        }
+        return chain;
     }
 
     /** Milliseconds to wait before retrying the same provider, or null to move on. */

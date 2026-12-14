@@ -1,0 +1,76 @@
+<h2>Reply</h2>
+
+@if (ticket().status === 'resolved') {
+<p class="ops-muted">This ticket is resolved. Any reply is in the conversation above.</p>
+} @else { @if (streaming()) {
+<p class="writing" aria-busy="true">{{ typing() }}<span class="caret"></span></p>
+<div class="actions">
+    <button type="button" class="ops-btn" (click)="stop()">
+        <span class="square"></span>Stop
+    </button>
+    <span class="ops-muted note" role="status">
+        {{ refining() ? 'Fixing spelling and grammar…' : model() ? 'Writing with ' +
+        model() : 'Starting…' }}
+    </span>
+</div>
+} @else if (draft()?.status === 'failed') {
+<p class="warning">This draft is incomplete. Check it before using it.</p>
+} @else if (draft()?.status === 'streaming') {
+<p class="ops-muted">An earlier draft did not finish.</p>
+}
+
+<!-- Only hidden while the AI writes, so typed text survives a failed request. -->
+<div [hidden]="streaming()">
+    <ops-rich-editor
+        class="draft"
+        label="Reply"
+        [content]="initial()"
+        [ticketId]="ticket().id"
+        [editable]="!saving()"
+        (edited)="reply.set($event)"
+        (uploading)="uploading.set($event)"
+    />
+    @if (tooLong()) {
+    <p class="error" role="alert">
+        The reply is {{ reply().text.length }} characters; the limit is {{ maxReply }}.
+    </p>
+    }
+    <div class="actions">
+        <button
+            type="button"
+            class="ops-btn primary"
+            [disabled]="saving() || uploading() || tooLong() || !reply().text.trim()"
+            (click)="send()"
+        >
+            <ops-icon name="plane" />{{ pending() && edited() && reply().text.trim() ?
+            'Send edited reply' : 'Send reply' }}
+        </button>
+        @if (reply().text.trim()) {
+        <button
+            type="button"
+            class="ops-btn"
+            title="Fix spelling and grammar with AI"
+            [disabled]="saving() || uploading() || tooLong()"
+            (click)="refine()"
+        >
+            <ops-icon name="wand" />Refine
+        </button>
+        }
+        <button
+            type="button"
+            class="ops-btn"
+            [disabled]="saving() || uploading()"
+            (click)="generate()"
+        >
+            <ops-icon name="spark" />{{ confirming() ? 'Tap again to replace your text' :
+            pending() ? 'Regenerate' : 'Draft a reply' }}
+        </button>
+    </div>
+    <p class="ops-muted note">
+        Demo: no email goes out. Sending adds the reply to the thread and resolves the
+        ticket.
+    </p>
+</div>
+@if (error()) {
+<p class="error" role="alert">{{ error() }}</p>
+} }

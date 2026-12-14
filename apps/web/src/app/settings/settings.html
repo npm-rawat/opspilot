@@ -1,7 +1,11 @@
 <div class="back">
-    <a class="ops-btn" routerLink="/triage" aria-label="Back to tickets">
-        <ops-icon name="chevron" />
-        Back
+    <a
+        class="ops-btn round"
+        routerLink="/triage"
+        aria-label="Back to tickets"
+        title="Back to tickets"
+    >
+        <ops-icon name="back" />
     </a>
 </div>
 <h1>Settings</h1>
@@ -138,6 +142,10 @@
             (input)="set('autopilotLimit', +limit.value)"
         />
     </label>
+</section>
+
+<section class="ops-glass" aria-labelledby="quota">
+    <ops-ai-quota />
 </section>
 
 <section class="ops-glass" aria-labelledby="account">

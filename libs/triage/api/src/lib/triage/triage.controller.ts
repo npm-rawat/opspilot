@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
-import { RequestId, RequireRole, ZodPipe } from '@opspilot/shared/api-core';
+import { LlmRateLimit, RequestId, RequireRole, ZodPipe } from '@opspilot/shared/api-core';
 import { type TicketDetail, TriageCorrection } from '@opspilot/triage/contracts';
 import { z } from 'zod';
 import { TriageService } from './triage.service';
@@ -10,6 +10,7 @@ export class TriageController {
     constructor(private readonly triage: TriageService) {}
 
     @Post()
+    @LlmRateLimit()
     @HttpCode(200)
     classify(
         @Param('id', new ZodPipe(z.uuid())) id: string,

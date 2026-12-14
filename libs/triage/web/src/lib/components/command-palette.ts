@@ -8,7 +8,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Icon, type IconName } from '@opspilot/shared/ui';
-import { TicketListQuery } from '@opspilot/triage/contracts';
+import { TicketListQuery, ticketKey, ticketNumber } from '@opspilot/triage/contracts';
 import { of } from 'rxjs';
 import { TicketsApi } from '../data/tickets-api';
 
@@ -37,7 +37,7 @@ const ACTIONS: readonly { action: Action; icon: IconName; name: string }[] = [
         <input
             type="search"
             maxlength="100"
-            placeholder="Search tickets or type a command…"
+            placeholder="Search by ID (OPS-12) or subject, or type a command…"
             aria-label="Search tickets or type a command"
             cdkFocusInitial
             #box
@@ -54,7 +54,7 @@ const ACTIONS: readonly { action: Action; icon: IconName; name: string }[] = [
                     </button>
                 }
             }
-            @if (term().length >= 2) {
+            @if (searchable()) {
                 <h5>Tickets</h5>
                 @if (found.hasValue()) {
                     @for (ticket of found.value()?.items; track ticket.id) {
@@ -62,6 +62,7 @@ const ACTIONS: readonly { action: Action; icon: IconName; name: string }[] = [
                             type="button"
                             (click)="ref.close({ action: 'open', ticketId: ticket.id })"
                         >
+                            <b>{{ ticketKey(ticket.number) }}</b>
                             <span class="ops-muted">{{ ticket.customer.name }}</span>
                             {{ ticket.subject }}
                         </button>
@@ -123,6 +124,10 @@ const ACTIONS: readonly { action: Action; icon: IconName; name: string }[] = [
             cursor: pointer;
         }
 
+        button b {
+            white-space: nowrap;
+        }
+
         button:hover,
         button:focus-visible,
         h5:first-child + button {
@@ -136,6 +141,11 @@ export class CommandPalette {
     protected readonly ref = inject<MatDialogRef<CommandPalette, Command>>(MatDialogRef);
 
     protected readonly term = signal('');
+    protected readonly ticketKey = ticketKey;
+    /** One digit is enough when it is a ticket number. */
+    protected readonly searchable = computed(
+        () => this.term().length >= 2 || ticketNumber(this.term()) !== null,
+    );
     protected readonly actions = computed(() => {
         const term = this.term().toLowerCase();
         return ACTIONS.filter((a) => a.name.toLowerCase().includes(term));
@@ -143,7 +153,7 @@ export class CommandPalette {
     protected readonly found = rxResource({
         params: () => this.term(),
         stream: ({ params }) =>
-            params.length < 2
+            params.length < 2 && ticketNumber(params) === null
                 ? of(null)
                 : this.api.list(TicketListQuery.parse({ q: params, pageSize: 5 })),
     });

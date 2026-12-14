@@ -1,0 +1,317 @@
+<!-- In full screen this is the dialog, and the host around it keeps its place. -->
+<div #frame class="frame">
+    @if (editable()) {
+    <div class="tools">
+        <div
+            class="bar"
+            role="toolbar"
+            aria-label="Formatting"
+            tabindex="-1"
+            (mousedown)="keep($event)"
+            (keydown.escape)="$event.preventDefault(); menu.set(null)"
+        >
+            <button
+                type="button"
+                class="wide"
+                [attr.aria-expanded]="menu() === 'style'"
+                (click)="toggle('style')"
+            >
+                {{ styleName() }} ▾
+            </button>
+            <i></i>
+            <button
+                type="button"
+                title="Bold (Ctrl+B)"
+                aria-label="Bold"
+                [class.on]="active('bold')"
+                (click)="run(c => c.toggleBold())"
+            >
+                <b>B</b>
+            </button>
+            <button
+                type="button"
+                title="Italic (Ctrl+I)"
+                aria-label="Italic"
+                [class.on]="active('italic')"
+                (click)="run(c => c.toggleItalic())"
+            >
+                <em>I</em>
+            </button>
+            <button
+                type="button"
+                title="Underline (Ctrl+U)"
+                aria-label="Underline"
+                [class.on]="active('underline')"
+                (click)="run(c => c.toggleUnderline())"
+            >
+                <u>U</u>
+            </button>
+            <button
+                type="button"
+                title="More formatting"
+                aria-label="More formatting"
+                [attr.aria-expanded]="menu() === 'more'"
+                (click)="toggle('more')"
+            >
+                ⋯
+            </button>
+            <button
+                type="button"
+                title="Text colour"
+                aria-label="Text colour"
+                [attr.aria-expanded]="menu() === 'colour'"
+                (click)="toggle('colour')"
+            >
+                <span class="letter">A</span>
+            </button>
+            <i></i>
+            <button
+                type="button"
+                title="Bullet list"
+                aria-label="Bullet list"
+                [class.on]="active('bulletList')"
+                (click)="run(c => c.toggleBulletList())"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.bulletList" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Numbered list"
+                aria-label="Numbered list"
+                [class.on]="active('orderedList')"
+                (click)="run(c => c.toggleOrderedList())"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.orderedList" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Action items"
+                aria-label="Action items"
+                [class.on]="active('taskList')"
+                (click)="run(c => c.toggleTaskList())"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.taskList" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Outdent (Shift+Tab)"
+                aria-label="Outdent"
+                (click)="indent('lift')"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.outdent" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Indent (Tab)"
+                aria-label="Indent"
+                (click)="indent('sink')"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.indent" />
+                </svg>
+            </button>
+            <i></i>
+            <button
+                type="button"
+                title="Link"
+                aria-label="Link"
+                [class.on]="active('link')"
+                [attr.aria-expanded]="menu() === 'link'"
+                (click)="toggle('link')"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.link" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Image or video"
+                aria-label="Image or video"
+                (click)="pickFile()"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.media" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Table"
+                aria-label="Table"
+                (click)="run(c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.table" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Insert (or type /)"
+                aria-label="Insert"
+                [attr.aria-expanded]="menu() === 'insert'"
+                (click)="toggle('insert')"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.plus" />
+                </svg>
+            </button>
+            <i></i>
+            <button
+                type="button"
+                title="Undo (Ctrl+Z)"
+                aria-label="Undo"
+                [disabled]="!can('undo')"
+                (click)="run(c => c.undo())"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.undo" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                title="Redo (Ctrl+Y)"
+                aria-label="Redo"
+                [disabled]="!can('redo')"
+                (click)="run(c => c.redo())"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.redo" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                [title]="expanded() ? 'Exit full screen' : 'Full screen'"
+                [attr.aria-label]="expanded() ? 'Exit full screen' : 'Full screen'"
+                [class.on]="expanded()"
+                (click)="toggleFull()"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons.expand" />
+                </svg>
+            </button>
+
+            @switch (menu()) { @case ('style') {
+            <div class="menu">
+                <button type="button" (click)="run(c => c.setParagraph())">
+                    Normal text
+                </button>
+                @for (level of [1, 2, 3, 4, 5, 6]; track level) {
+                <button
+                    type="button"
+                    [class]="'h' + level"
+                    (click)="run(c => c.setHeading({ level: $any(level) }))"
+                >
+                    Heading {{ level }}
+                </button>
+                }
+            </div>
+            } @case ('more') {
+            <div class="menu">
+                <button type="button" (click)="run(c => c.toggleStrike())">
+                    <s>Strikethrough</s>
+                </button>
+                <button type="button" (click)="run(c => c.toggleCode())">
+                    <code>Code</code>
+                </button>
+                <button type="button" (click)="run(c => c.unsetAllMarks().clearNodes())">
+                    Clear formatting
+                </button>
+            </div>
+            } @case ('colour') {
+            <div class="menu swatches">
+                @for (colour of colours; track colour.name) {
+                <button
+                    type="button"
+                    [title]="colour.name"
+                    [attr.aria-label]="colour.name"
+                    [style.background]="colour.value || 'var(--ops-text)'"
+                    (click)="run(c => colour.value ? c.setColor(colour.value) : c.unsetColor())"
+                ></button>
+                }
+            </div>
+            } @case ('insert') {
+            <div class="menu">
+                @for (block of blocks; track block.name) {
+                <button type="button" (click)="insert(block)">
+                    {{ block.name }}<small>{{ block.hint }}</small>
+                </button>
+                }
+                <div class="emoji">
+                    @for (face of emoji; track face) {
+                    <button
+                        type="button"
+                        [attr.aria-label]="'Insert ' + face"
+                        (click)="run(c => c.insertContent(face))"
+                    >
+                        {{ face }}
+                    </button>
+                    }
+                </div>
+            </div>
+            } @case ('link') {
+            <form
+                class="menu link"
+                (submit)="$event.preventDefault(); setLink(address.value)"
+            >
+                <input
+                    #address
+                    aria-label="Link address"
+                    placeholder="Paste a link"
+                    [value]="linkAddress()"
+                />
+                <button type="submit">{{ active('link') ? 'Update' : 'Add' }}</button>
+                @if (active('link')) {
+                <button type="button" (click)="setLink('')">Remove</button>
+                }
+            </form>
+            } }
+        </div>
+        @if (active('table')) {
+        <div
+            class="bar context"
+            role="toolbar"
+            aria-label="Table"
+            (mousedown)="$event.preventDefault()"
+        >
+            <button type="button" (click)="run(c => c.addRowAfter())">+ Row</button>
+            <button type="button" (click)="run(c => c.addColumnAfter())">+ Column</button>
+            <button type="button" (click)="run(c => c.deleteRow())">− Row</button>
+            <button type="button" (click)="run(c => c.deleteColumn())">− Column</button>
+            <button type="button" (click)="run(c => c.toggleHeaderRow())">Header</button>
+            <button type="button" (click)="run(c => c.mergeOrSplit())">
+                Merge or split
+            </button>
+            <button type="button" (click)="run(c => c.deleteTable())">
+                Delete table
+            </button>
+        </div>
+        } @if (pending()) {
+        <p class="status" role="status">
+            Uploading {{ pending() }} file{{ pending() > 1 ? 's' : '' }}…
+        </p>
+        } @if (problem()) {
+        <p class="status problem" role="alert">{{ problem() }}</p>
+        }
+    </div>
+    }
+
+    <div #surface class="surface"></div>
+
+    @if (editable()) {
+    <input
+        #chooser
+        type="file"
+        hidden
+        multiple
+        accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm"
+        (change)="choose(chooser)"
+    />
+    }
+</div>

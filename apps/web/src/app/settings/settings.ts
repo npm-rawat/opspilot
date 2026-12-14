@@ -12,6 +12,7 @@ import {
     type ThemeChoice,
 } from '@opspilot/shared/ui';
 import { Dropdown } from '@opspilot/shared/ui/dropdown';
+import { AiQuota } from './ai-quota';
 
 const THEMES = [
     { value: 'light', text: 'Light' },
@@ -41,7 +42,7 @@ const PHOTO_SIZE = 160;
 
 @Component({
     selector: 'ops-settings',
-    imports: [DatePipe, RouterLink, Avatar, Icon, Dropdown, Segmented],
+    imports: [DatePipe, RouterLink, Avatar, Icon, Dropdown, Segmented, AiQuota],
     templateUrl: './settings.html',
     styleUrl: './settings.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    effect,
     inject,
     input,
     linkedSignal,
@@ -11,13 +12,15 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { errorMessage, Icon } from '@opspilot/shared/ui';
 import { PRIORITY_RUBRIC, quoteFor, type TicketDetail } from '@opspilot/triage/contracts';
-import { ConfidenceRing } from '../components/confidence-ring';
+import { BoardingPass } from '../components/boarding-pass';
+import { DraftPanel } from '../components/draft-panel';
+import { RichEditor } from '../components/rich-editor';
 import { Skeleton } from '../components/skeleton';
 import { type Analysis, TriagePanel } from '../components/triage-panel';
 import { TypedText } from '../components/typed-text';
 import { labelText } from '../data/labels';
 import { TicketsApi } from '../data/tickets-api';
-import { age } from '../data/time';
+import { Workspace } from '../data/workspace';
 
 /** The messages, with the telling words of the first one marked once triaged. */
 function conversation(ticket: TicketDetail) {
@@ -40,12 +43,22 @@ function conversation(ticket: TicketDetail) {
 
 @Component({
     selector: 'ops-ticket-detail',
-    imports: [RouterLink, Skeleton, Icon, ConfidenceRing, TriagePanel, TypedText],
+    imports: [
+        RouterLink,
+        Skeleton,
+        Icon,
+        BoardingPass,
+        TriagePanel,
+        DraftPanel,
+        RichEditor,
+        TypedText,
+    ],
     templateUrl: './ticket-detail.html',
     styleUrl: './ticket-detail.scss',
     host: {
         '(document:keydown.escape)': 'escape($event)',
         '[class.closing]': 'closing()',
+        '[class.full]': 'full()',
     },
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -53,9 +66,12 @@ export class TicketDetailPage {
     private readonly api = inject(TicketsApi);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
+    protected readonly workspace = inject(Workspace);
 
-    /** Bound from the route. */
+    /** Bound from the route: the ticket's ID or its key. */
     readonly id = input.required<string>();
+    /** True on the ticket's own page. */
+    readonly full = input(false);
 
     protected readonly ticket = rxResource({
         params: () => this.id(),
@@ -69,7 +85,6 @@ export class TicketDetailPage {
         this.ticket.hasValue() ? conversation(this.ticket.value()) : [],
     );
     protected readonly labelText = labelText;
-    protected readonly age = age;
     protected readonly rubric = PRIORITY_RUBRIC;
     protected readonly closing = signal(false);
     /** Where the latest AI run is; another ticket starts from rest. */
@@ -78,8 +93,16 @@ export class TicketDetailPage {
         computation: () => null,
     });
 
-    /** Called by the route before leaving, so every way of closing slides out. */
-    leave(): boolean | Promise<boolean> {
+    constructor() {
+        effect(() => {
+            if (!this.full()) this.workspace.ticket = this.id();
+        });
+    }
+
+    /** Called by the route before leaving, so every way of closing animates out. */
+    leave(to = ''): boolean | Promise<boolean> {
+        // Going to a full page keeps the dialog to come back to.
+        if (!to.includes('/browse/')) this.workspace.ticket = null;
         const still = document.documentElement.dataset['motion'] === 'off';
         if (still) return true;
         this.closing.set(true);
@@ -87,7 +110,7 @@ export class TicketDetailPage {
     }
 
     protected escape(event: Event): void {
-        if (!event.defaultPrevented) this.close();
+        if (!event.defaultPrevented && !this.full()) this.close();
     }
 
     private close(): void {

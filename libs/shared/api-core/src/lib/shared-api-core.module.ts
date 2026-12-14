@@ -7,11 +7,13 @@ import { AuthGuard } from './auth/auth.guard';
 import { Env, loadEnv } from './env';
 import { ENV } from './env.token';
 import { ApiExceptionFilter } from './errors/api-exception.filter';
+import { IpRateLimiter } from './rate-limit/ip-rate-limiter';
+import { LlmAllowanceController } from './rate-limit/llm-allowance.controller';
 import { requestId } from './request-id';
 
 /**
  * Cross-cutting server setup: validated config, JSON logs with a request ID, one
- * error shape and demo-role authentication.
+ * error shape, demo-role authentication and the per-IP limit on AI routes.
  */
 @Global()
 @Module({
@@ -26,7 +28,7 @@ import { requestId } from './request-id';
             }),
         }),
     ],
-    controllers: [AuthController],
+    controllers: [AuthController, LlmAllowanceController],
     providers: [
         { provide: ENV, useFactory: (): Env => loadEnv() },
         {
@@ -39,9 +41,19 @@ import { requestId } from './request-id';
                     verifyOptions: { algorithms: ['HS256'] },
                 }),
         },
+        // One instance, so every route counts against the same allowance.
+        {
+            provide: IpRateLimiter,
+            inject: [ENV],
+            useFactory: (env: Env) =>
+                new IpRateLimiter({
+                    perMinute: env.LLM_IP_CALLS_PER_MINUTE,
+                    perDay: env.LLM_IP_CALLS_PER_DAY,
+                }),
+        },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
     ],
-    exports: [ENV],
+    exports: [ENV, IpRateLimiter],
 })
 export class SharedApiCoreModule {}

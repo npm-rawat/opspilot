@@ -20,7 +20,9 @@ import {
 import { sql } from 'drizzle-orm';
 import {
     boolean,
+    customType,
     index,
+    integer,
     jsonb,
     pgEnum,
     pgTable,
@@ -53,6 +55,8 @@ export const tickets = pgTable(
     'tickets',
     {
         id: uuid('id').primaryKey().defaultRandom(),
+        /** The short ID, `OPS-<number>`. */
+        number: integer('number').notNull().unique().generatedAlwaysAsIdentity(),
         customerId: uuid('customer_id')
             .notNull()
             .references(() => customers.id, { onDelete: 'cascade' }),
@@ -69,6 +73,8 @@ export const tickets = pgTable(
     ],
 );
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
 export const ticketMessages = pgTable(
     'ticket_messages',
     {
@@ -78,6 +84,8 @@ export const ticketMessages = pgTable(
             .references(() => tickets.id, { onDelete: 'cascade' }),
         author: messageAuthor('author').notNull(),
         body: text('body').notNull(),
+        /** The formatted reply, as editor JSON. `body` holds its words. */
+        doc: jsonb('doc'),
         createdAt: createdAt(),
     },
     (table) => [index('ticket_messages_ticket_id_idx').on(table.ticketId)],
@@ -151,3 +159,20 @@ export const draftReviews = pgTable('draft_reviews', {
     rejectReason: text('reject_reason'),
     createdAt: createdAt(),
 });
+
+/** Images and videos of replies. Small files only, so no file store is needed. */
+export const ticketAttachments = pgTable(
+    'ticket_attachments',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        ticketId: uuid('ticket_id')
+            .notNull()
+            .references(() => tickets.id, { onDelete: 'cascade' }),
+        name: varchar('name', { length: 120 }).notNull(),
+        mime: varchar('mime', { length: 40 }).notNull(),
+        size: integer('size').notNull(),
+        data: bytea('data').notNull(),
+        createdAt: createdAt(),
+    },
+    (table) => [index('ticket_attachments_ticket_id_idx').on(table.ticketId)],
+);
