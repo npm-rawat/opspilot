@@ -20,6 +20,12 @@ describe('ConfidenceFilter', () => {
         expect(element.querySelector('p')!.textContent).toContain('5');
         expect(sure.textContent).toContain('3');
         sure.click();
-        expect(picked).toEqual([{ min: 90, max: 100 }]);
+        const bars = element.querySelectorAll<HTMLButtonElement>('.bars button');
+        expect(bars[0].disabled).toBe(true);
+        bars[12].click();
+        expect(picked).toEqual([
+            { min: 90, max: 100 },
+            { min: 60, max: 64 },
+        ]);
     });
 });

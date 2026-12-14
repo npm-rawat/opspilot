@@ -22,6 +22,20 @@
       "when": 1796862153493,
       "tag": "0002_safe_wrecker",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797280758762,
+      "tag": "0003_wealthy_adam_warlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797282343036,
+      "tag": "0004_conscious_iron_patriot",
+      "breakpoints": true
     }
   ]
 }

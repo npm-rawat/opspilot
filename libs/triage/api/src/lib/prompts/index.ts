@@ -1,6 +1,7 @@
 import { classifyV1 } from './classify/v1';
 import { classifyV2 } from './classify/v2';
-import type { ClassifyPrompt } from './types';
+import { draftV1 } from './draft/v1';
+import type { ClassifyPrompt, DraftPrompt } from './types';
 
 export * from './types';
 
@@ -17,4 +18,16 @@ export function classifyPrompt(version: string): ClassifyPrompt {
         );
     }
     return CLASSIFY[version];
+}
+
+const DRAFT: Readonly<Record<string, DraftPrompt>> = { v1: draftV1 };
+
+/** The version named by `PROMPT_DRAFT`. An unknown name stops the start-up. */
+export function draftPrompt(version: string): DraftPrompt {
+    if (!Object.hasOwn(DRAFT, version)) {
+        throw new Error(
+            `Unknown draft prompt "${version}". Known: ${Object.keys(DRAFT).join(', ')}`,
+        );
+    }
+    return DRAFT[version];
 }

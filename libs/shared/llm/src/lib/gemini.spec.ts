@@ -87,3 +87,41 @@ describe('createProviderChain', () => {
         expect(() => createProviderChain('gemni:x', {})).toThrow(/Unknown/);
     });
 });
+
+describe('GeminiProvider.streamText', () => {
+    it('yields the answer without thoughts, then the usage', async () => {
+        const events = [
+            { candidates: [{ content: { parts: [{ text: 'hm', thought: true }] } }] },
+            { candidates: [{ content: { parts: [{ text: 'Hello' }] } }] },
+            {
+                candidates: [{ finishReason: 'STOP' }],
+                usageMetadata: {
+                    promptTokenCount: 5,
+                    candidatesTokenCount: 1,
+                    thoughtsTokenCount: 2,
+                },
+            },
+        ];
+        const body = events.map((e) => `data: ${JSON.stringify(e)}\r\n\r\n`).join('');
+        let url = '';
+        const gemini = new GeminiProvider({
+            apiKey: 'test-key',
+            model: 'm',
+            fetch: async (input) => {
+                url = String(input);
+                return new Response(body);
+            },
+        });
+
+        const chunks = [];
+        for await (const chunk of gemini.streamText({ system: 's', user: 'u' })) {
+            chunks.push(chunk);
+        }
+
+        expect(url).toContain('models/m:streamGenerateContent?alt=sse');
+        expect(chunks).toEqual([
+            { text: 'Hello' },
+            { text: '', usage: { inputTokens: 5, outputTokens: 3 } },
+        ]);
+    });
+});

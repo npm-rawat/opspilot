@@ -3,6 +3,13 @@ import { TicketDetailPage } from './pages/ticket-detail';
 import { TicketList } from './pages/ticket-list';
 
 export const triageRoutes: Route[] = [
+    // The same ticket on a page of its own, at a link to share.
+    {
+        path: 'browse/:id',
+        title: 'Ticket',
+        component: TicketDetailPage,
+        data: { full: true },
+    },
     {
         path: '',
         component: TicketList,
@@ -12,7 +19,10 @@ export const triageRoutes: Route[] = [
                 path: 'tickets/:id',
                 title: 'Ticket',
                 component: TicketDetailPage,
-                canDeactivate: [(page: TicketDetailPage) => page.leave()],
+                canDeactivate: [
+                    (page: TicketDetailPage, _route, _state, next) =>
+                        page.leave(next.url),
+                ],
             },
         ],
     },

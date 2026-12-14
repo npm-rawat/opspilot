@@ -8,6 +8,7 @@ import {
     inject,
     linkedSignal,
     signal,
+    untracked,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -24,12 +25,14 @@ import { Dropdown } from '@opspilot/shared/ui/dropdown';
 import {
     Priority,
     TEAM_NAMES,
+    type TicketDetail,
     TicketListQuery,
     type TicketListResponse,
     type TriageCorrection,
 } from '@opspilot/triage/contracts';
-import { concatMap, from, type Observable, toArray } from 'rxjs';
+import { concatMap, from, type Observable, type Subscription, toArray } from 'rxjs';
 import { AutopilotCard } from '../components/autopilot-card';
+import { type Batch, BatchProgress } from '../components/batch-progress';
 import { type Command, CommandPalette } from '../components/command-palette';
 import { ConfidenceFilter, type ConfidenceRange } from '../components/confidence-filter';
 import { FlightRoutes } from '../components/flight-routes';
@@ -56,6 +59,7 @@ import {
     valueText,
 } from '../data/labels';
 import { TicketsApi } from '../data/tickets-api';
+import { Workspace } from '../data/workspace';
 
 const SORT_OPTIONS = [
     { value: '-createdAt', text: 'Newest first' },
@@ -74,7 +78,18 @@ const CATEGORY_OPTIONS = withAll(
 /** Marks the Status entries that filter by who approved, not by status. */
 const BY = 'by:';
 
+/** A wait in words, for "try again in …". */
+const wait = (seconds: number) => {
+    if (seconds < 90) return `${seconds} seconds`;
+    const minutes = Math.ceil(seconds / 60);
+    return minutes < 90 ? `${minutes} minutes` : `${Math.ceil(minutes / 60)} hours`;
+};
+
 const count = (n: number) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
+
+/** Everything that decides which list this is; the page and its size do not. */
+const filtersOf = ({ page: _, pageSize: __, ...filters }: TicketListQuery) =>
+    JSON.stringify(filters);
 
 @Component({
     selector: 'ops-ticket-list',
@@ -84,6 +99,7 @@ const count = (n: number) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
         Skeleton,
         Icon,
         AutopilotCard,
+        BatchProgress,
         ConfidenceFilter,
         Dropdown,
         FlightRoutes,
@@ -139,9 +155,8 @@ export class TicketList {
         { page: TicketListResponse | undefined; filters: string }
     >({
         source: () => {
-            const { page: _, pageSize: __, ...filters } = this.query();
             const loaded = this.tickets.hasValue() ? this.tickets.value() : undefined;
-            return { loaded, filters: JSON.stringify(filters) };
+            return { loaded, filters: filtersOf(this.query()) };
         },
         computation: ({ loaded, filters }, previous) => {
             if (loaded) return { page: loaded, filters };
@@ -160,22 +175,76 @@ export class TicketList {
         // The resource wraps an HTTP error, which is not an `Error` instance.
         return error ? errorMessage(error.cause ?? error) : '';
     });
-    protected readonly view = signal<'list' | 'board'>(this.preferences.settings().view);
+    private readonly workspace = inject(Workspace);
+    protected readonly view = signal(this.lastView());
     /** True once the view has been switched, so the first render does not slide. */
     protected readonly switched = linkedSignal<'list' | 'board', boolean>({
         source: this.view,
         computation: (_, previous) => previous !== undefined,
     });
     protected readonly busy = signal(false);
+    /** The bulk AI triage that is running, or the one that stopped early. */
+    protected readonly batch = signal<Batch | null>(null);
+    protected readonly triaging = computed(() => {
+        const batch = this.batch();
+        return !!batch && !batch.error && !batch.stopped;
+    });
+    /** Tickets the AI has just labelled, which light up for a moment. */
+    protected readonly justTriaged = signal<ReadonlySet<string>>(new Set());
     protected readonly lens = signal(this.preferences.settings().lens);
+    private batchRun?: Subscription;
     protected readonly touring = signal(false);
     /** The confidence autopilot needs, in percent. */
     protected readonly limit = signal(this.preferences.settings().autopilotLimit);
-    /** Selected ticket ids; a new page or filter starts empty. */
-    protected readonly selected = linkedSignal<unknown, ReadonlySet<string>>({
-        source: this.query,
-        computation: () => new Set<string>(),
+    private readonly allowance = rxResource({ stream: () => this.api.allowance() });
+    /** The most tickets to select at once; no limit while it is not known. */
+    protected readonly limitPerRun = computed(() =>
+        this.allowance.hasValue() ? this.allowance.value().limit : Infinity,
+    );
+    /**
+     * Selected ticket ids; a new page or filter starts empty. A new page size keeps
+     * them, less any that are no longer on screen once its rows have arrived.
+     */
+    protected readonly selected = linkedSignal<
+        { query: TicketListQuery; page: TicketListResponse | undefined; most: number },
+        ReadonlySet<string>
+    >({
+        source: () => ({
+            query: this.query(),
+            page: this.shown().page,
+            most: this.limitPerRun(),
+        }),
+        computation: ({ query, page, most }, previous) => {
+            const before = previous?.source.query;
+            const sameList =
+                before &&
+                filtersOf(before) === filtersOf(query) &&
+                // Changing the size goes back to page 1: that is not turning a page.
+                (before.pageSize !== query.pageSize || before.page === query.page);
+            if (!sameList) return new Set<string>();
+            const kept = page
+                ? page.items.map((t) => t.id).filter((id) => previous.value.has(id))
+                : [...previous.value];
+            return new Set(kept.slice(0, most));
+        },
     });
+    protected readonly full = computed(() => this.selected().size >= this.limitPerRun());
+    /** No AI call is left for now. */
+    protected readonly spent = computed(
+        () => this.allowance.hasValue() && !this.allowance.value().remaining,
+    );
+    /** Why the AI cannot take the whole selection right now. */
+    protected readonly shortfall = computed(() => {
+        if (!this.allowance.hasValue()) return '';
+        const { remaining, retryAfterSeconds } = this.allowance.value();
+        if (remaining >= this.selected().size) return '';
+        if (!remaining) {
+            return `No AI calls left. Try again in ${wait(retryAfterSeconds)}.`;
+        }
+        const calls = remaining === 1 ? 'call' : 'calls';
+        return `Only ${remaining} AI ${calls} left: select ${remaining} or fewer, or try again later.`;
+    });
+    private readonly selecting = computed(() => this.selected().size > 0);
 
     protected readonly priorities = computed(() => {
         if (!this.overview.hasValue()) return [];
@@ -242,10 +311,30 @@ export class TicketList {
     protected readonly sortOptions = SORT_OPTIONS;
 
     constructor() {
+        effect(() => {
+            this.workspace.view = {
+                shown: this.view(),
+                preferred: this.preferences.settings().view,
+            };
+        });
         // Once the rows have moved, later changes to the list are ordinary again.
         effect((onCleanup) => {
             if (!this.turn() || !this.tickets.hasValue()) return;
             const timer = setTimeout(() => this.turn.set(null), 700);
+            onCleanup(() => clearTimeout(timer));
+        });
+        // Other tabs and drafts use calls too: ask again as a selection starts.
+        effect(() => {
+            if (this.selecting()) untracked(() => this.allowance.reload());
+        });
+        // And once more when the wait for the next call is over.
+        effect((onCleanup) => {
+            if (!this.spent() || !this.allowance.hasValue()) return;
+            const { retryAfterSeconds } = this.allowance.value();
+            const timer = setTimeout(
+                () => this.allowance.reload(),
+                Math.max(1, retryAfterSeconds) * 1000,
+            );
             onCleanup(() => clearTimeout(timer));
         });
         this.api.changed.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -359,9 +448,16 @@ export class TicketList {
     protected toggle(id: string): void {
         this.selected.update((before) => {
             const next = new Set(before);
-            if (!next.delete(id)) next.add(id);
+            if (!next.delete(id) && next.size < this.limitPerRun()) next.add(id);
             return next;
         });
+    }
+
+    /** Every ticket on screen, as far as the limit goes, or none. */
+    protected selectAll(all: boolean): void {
+        const items = all ? (this.shown().page?.items ?? []) : [];
+        const ids = items.map((t) => t.id).slice(0, this.limitPerRun());
+        this.selected.set(new Set(ids));
     }
 
     protected clearSelection(): void {
@@ -428,17 +524,75 @@ export class TicketList {
 
     /** One ticket at a time, to stay inside the free tier's rate limit. */
     protected classify(ids: string[]): void {
+        if (this.triaging()) return;
         if (!ids.length) return this.notify('Every ticket already has labels');
-        this.run(
-            from(ids).pipe(
-                concatMap((id) => this.api.classify(id)),
-                toArray(),
-            ),
-            (done) => {
-                this.clearSelection();
-                this.notify(`AI labelled ${count(done.length)}`);
-            },
-        );
+        this.busy.set(true);
+        this.batch.set({ done: 0, total: ids.length });
+        let done = 0;
+        this.batchRun = from(ids)
+            .pipe(concatMap((id) => this.api.classify(id)))
+            .subscribe({
+                next: (ticket) => {
+                    this.batch.set({ done: ++done, total: ids.length });
+                    this.showLabels(ticket);
+                },
+                error: (error: unknown) => {
+                    this.busy.set(false);
+                    const message = errorMessage(error);
+                    this.batch.set({ done, total: ids.length, error: message });
+                    this.tickets.reload();
+                    this.overview.reload();
+                    this.allowance.reload();
+                },
+                complete: () => {
+                    this.allowance.reload();
+                    this.busy.set(false);
+                    this.batch.set(null);
+                    this.notify(`AI labelled ${count(done)}`);
+                },
+            });
+    }
+
+    /** Asks for no more tickets; those already labelled stay. */
+    protected stopTriage(): void {
+        const batch = this.batch();
+        if (!batch || !this.triaging()) return;
+        this.batchRun?.unsubscribe();
+        this.busy.set(false);
+        this.batch.set({ ...batch, stopped: true });
+        this.refresh();
+        // The call in flight may still finish on the server, so look once more.
+        setTimeout(() => this.refresh(), 4000);
+    }
+
+    private refresh(): void {
+        this.tickets.reload();
+        this.overview.reload();
+        this.allowance.reload();
+    }
+
+    /** Puts a ticket's new labels on screen at once, ahead of the reload. */
+    private showLabels({ id, status, triage }: TicketDetail): void {
+        if (this.tickets.hasValue()) {
+            this.tickets.update(
+                (list) =>
+                    list && {
+                        ...list,
+                        items: list.items.map((item) =>
+                            item.id === id ? { ...item, status, triage } : item,
+                        ),
+                    },
+            );
+            this.tickets.reload();
+        }
+        this.justTriaged.update((ids) => new Set(ids).add(id));
+        setTimeout(() => {
+            this.justTriaged.update((ids) => {
+                const next = new Set(ids);
+                next.delete(id);
+                return next;
+            });
+        }, 1800);
     }
 
     protected labelNext(): void {
@@ -446,13 +600,17 @@ export class TicketList {
     }
 
     protected classifySelected(): void {
-        this.classify([...this.selected()]);
+        const ids = [...this.selected()];
+        this.clearSelection();
+        this.classify(ids);
     }
 
     protected approveSelected(): void {
         const ids = (this.tickets.value()?.items ?? [])
             .filter((t) => this.selected().has(t.id) && t.triage && !t.triage.approvedBy)
             .map((t) => t.id);
+        this.clearSelection();
+        this.batch.set(null);
         if (!ids.length) return this.notify('Nothing selected is waiting for approval');
         this.run(
             from(ids).pipe(
@@ -460,7 +618,6 @@ export class TicketList {
                 toArray(),
             ),
             () => {
-                this.clearSelection();
                 this.notify(`Approved ${count(ids.length)}`, () => this.undo(ids));
             },
         );
@@ -502,6 +659,13 @@ export class TicketList {
             .subscribe((command) => {
                 if (command) this.perform(command);
             });
+    }
+
+    /** As it was left, unless the preference has changed since. */
+    private lastView(): 'list' | 'board' {
+        const preferred = this.preferences.settings().view;
+        const last = this.workspace.view;
+        return last?.preferred === preferred ? last.shown : preferred;
     }
 
     protected shortcut(event: KeyboardEvent): void {

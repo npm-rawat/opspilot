@@ -166,7 +166,7 @@
 <div
     class="stage"
     data-tour="tickets"
-    [class.ops-busy]="busy()"
+    [class.ops-busy]="busy() && !triaging()"
     [class.out-next]="turn() === 'next' && !tickets.hasValue()"
     [class.out-prev]="turn() === 'prev' && !tickets.hasValue()"
     [style.--dx]="turn() === 'next' ? '60px' : turn() === 'prev' ? '-60px' : '0px'"
@@ -179,6 +179,11 @@
             [tickets]="page.items"
             [lens]="lens()"
             [shrinking]="turn() === 'shrink'"
+            [selected]="selected()"
+            [triaged]="justTriaged()"
+            [limit]="limitPerRun()"
+            (toggled)="toggle($event)"
+            (toggledAll)="selectAll($event)"
             (moved)="move($event)"
         />
     </div>
@@ -189,7 +194,10 @@
             [lens]="lens()"
             [shrinking]="turn() === 'shrink'"
             [selected]="selected()"
+            [triaged]="justTriaged()"
+            [limit]="limitPerRun()"
             (toggled)="toggle($event)"
+            (toggledAll)="selectAll($event)"
             (edit)="edit($event)"
         />
     </div>
@@ -207,28 +215,54 @@
     (go)="turnPage($event)"
     (sizeChange)="setPageSize($event)"
 />
-} } @if (selected().size) {
-<div class="bulk ops-glass" role="region" aria-label="Selected tickets">
-    <b>{{ selected().size }} selected</b>
-    <button type="button" class="ops-btn" [disabled]="busy()" (click)="approveSelected()">
-        <ops-icon name="check" /> Approve
-    </button>
-    <button
-        type="button"
-        class="ops-btn primary"
-        [disabled]="busy()"
-        (click)="classifySelected()"
-    >
-        <ops-icon name="spark" /> Triage with AI
-    </button>
-    <button
-        type="button"
-        class="ops-btn"
-        aria-label="Clear selection"
-        (click)="clearSelection()"
-    >
-        <ops-icon name="close" />
-    </button>
+} } @if (batch() || selected().size) {
+<div class="dock">
+    @if (batch(); as b) {
+    <ops-batch-progress
+        [batch]="b"
+        (dismissed)="batch.set(null)"
+        (stopped)="stopTriage()"
+    />
+    } @if (selected().size) { @if (full() || shortfall()) {
+    <div class="limit ops-glass" role="status">
+        @if (full()) {
+        <p>
+            Up to {{ limitPerRun() }} tickets at a time: AI triage is limited to {{
+            limitPerRun() }} calls in one go from each network.
+        </p>
+        } @if (shortfall()) {
+        <p><b>{{ shortfall() }}</b></p>
+        }
+    </div>
+    }
+    <div class="bulk ops-glass" role="region" aria-label="Selected tickets">
+        <b>{{ selected().size }} selected</b>
+        <button
+            type="button"
+            class="ops-btn"
+            [disabled]="busy()"
+            (click)="approveSelected()"
+        >
+            <ops-icon name="check" /> Approve
+        </button>
+        <button
+            type="button"
+            class="ops-btn primary"
+            [disabled]="busy() || spent()"
+            (click)="classifySelected()"
+        >
+            <ops-icon name="spark" /> Triage with AI
+        </button>
+        <button
+            type="button"
+            class="ops-btn"
+            aria-label="Clear selection"
+            (click)="clearSelection()"
+        >
+            <ops-icon name="close" />
+        </button>
+    </div>
+    }
 </div>
 }
 

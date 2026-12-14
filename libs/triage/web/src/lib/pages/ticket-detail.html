@@ -1,3 +1,4 @@
+@if (!full()) {
 <a
     class="scrim"
     routerLink="../.."
@@ -5,8 +6,27 @@
     tabindex="-1"
     aria-hidden="true"
 ></a>
+}
 
-<section class="sheet" aria-label="Ticket">
+<section
+    class="sheet"
+    aria-label="Ticket"
+    [attr.role]="full() ? null : 'dialog'"
+    [attr.aria-modal]="full() ? null : true"
+>
+    @if (full()) {
+    <nav class="trail" aria-label="Breadcrumb">
+        <a
+            [routerLink]="workspace.ticket ? ['../../tickets', workspace.ticket] : '../..'"
+            queryParamsHandling="preserve"
+            class="ops-btn round"
+            aria-label="Back to tickets"
+            title="Back to tickets"
+        >
+            <ops-icon name="back" />
+        </a>
+    </nav>
+    } @if (!full()) {
     <a
         class="ops-btn close"
         routerLink="../.."
@@ -16,25 +36,11 @@
     >
         <ops-icon name="close" />
     </a>
-
-    @if (error()) {
+    } @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
     <button class="ops-btn" type="button" (click)="ticket.reload()">Try again</button>
     } @else if (ticket.hasValue()) { @if (ticket.value(); as t) {
-    <div class="top">
-        <ops-confidence-ring
-            [priority]="t.triage?.priority ?? null"
-            [confidence]="t.triage?.confidence ?? null"
-        />
-        <div>
-            <h1>{{ t.subject }}</h1>
-            <p class="ops-muted">
-                {{ t.customer.name }} · {{ labelText(t.customer.plan) }} plan · {{
-                labelText(t.channel) }} · {{ age(t.createdAt) }} ago · {{
-                labelText(t.status) }}
-            </p>
-        </div>
-    </div>
+    <ops-boarding-pass [ticket]="t" [full]="full()" />
 
     <div
         class="quote"
@@ -44,12 +50,21 @@
         [class.cleared]="analysis() === 'cleared'"
     >
         <div aria-label="Conversation">
-            @for (message of messages(); track message.id) {
+            @for (message of messages(); track message.id) { @if (message.doc) {
+            <div class="body">
+                <b>Agent:</b>
+                <ops-rich-editor
+                    [content]="message.doc"
+                    [editable]="false"
+                    label="Reply"
+                />
+            </div>
+            } @else {
             <p class="body">
                 @if (message.author === 'agent') {<b>Agent: </b>}{{ message.before }}@if
                 (message.mark) {<mark>{{ message.mark }}</mark>}{{ message.after }}
             </p>
-            }
+            } }
         </div>
         <div class="note">
             @if (analysis() === 'running') {
@@ -74,6 +89,12 @@
         (changed)="ticket.set($event)"
         (stale)="ticket.reload()"
         (analysis)="analysis.set($event)"
+    />
+
+    <ops-draft-panel
+        [ticket]="t"
+        (changed)="ticket.set($event)"
+        (stale)="ticket.reload()"
     />
     } } @else {
     <ops-skeleton kind="ticket" />

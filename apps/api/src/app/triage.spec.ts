@@ -79,6 +79,9 @@ describe('triage endpoints', () => {
 
     beforeAll(async () => {
         process.env['LOG_LEVEL'] = 'silent';
+        // The per-IP limit has its own tests.
+        process.env['LLM_IP_CALLS_PER_MINUTE'] = '1000';
+        process.env['LLM_IP_CALLS_PER_DAY'] = '1000';
         database = await createTestDatabase();
         await seedDemoData(database.db, fixture);
         const moduleRef = await Test.createTestingModule({ imports: [AppModule] })

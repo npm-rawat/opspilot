@@ -5,10 +5,11 @@ A modular AI operations platform. Module A, a support ticket triage copilot, is 
 **Live demo:** <https://opspilot-d7s.pages.dev> (synthetic data). The API runs on free hosting
 and sleeps when idle, so the first load can take about a minute.
 
-**Status:** M3 (UI core). You can sign in as a demo user, browse and filter 500 synthetic
-tickets, classify one with a language model and correct its labels, on desktop and mobile.
-Reply drafting and the dashboard are not built yet, and classification accuracy has not been
-measured. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** M4 (drafting). You can sign in as a demo user, browse and filter 500 synthetic
+tickets, classify one with a language model, correct its labels, stream a reply draft and
+approve, edit or reject it, on desktop and mobile. The dashboard is not built yet, and neither
+classification accuracy nor draft quality has been measured. The full plan is in
+[docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -55,7 +56,7 @@ pnpm dev                    # web on :4200, API on :3000
 
 Open http://localhost:4200 and continue as Agent. The dev server forwards `/api` to the API.
 
-To classify tickets, put a free `GEMINI_API_KEY`, `GROQ_API_KEY` or both in `.env`.
+To classify tickets and draft replies, put a free `GEMINI_API_KEY`, `GROQ_API_KEY` or both in `.env`.
 Everything else works without a key.
 
 Set `JWT_SECRET` in `.env` to keep sessions across API restarts. This prints a suitable value:
@@ -114,10 +115,17 @@ Prefix `/api/v1`. Every route except health and sign-in needs `Authorization: Be
 | `GET /health`                      | public | liveness                                         |
 | `POST /auth/demo`                  | public | `{"role":"agent"}` or `"admin"`, returns JWT     |
 | `GET /tickets`                     | agent  | filtered, sorted, paged list                     |
-| `GET /tickets/:id`                 | agent  | ticket, messages, current triage, last draft     |
+| `GET /tickets/:id`                 | agent  | by ID or key (`OPS-12`), with thread and draft   |
 | `POST /tickets/:id/triage`         | agent  | classify the ticket with the model               |
 | `PATCH /tickets/:id/triage`        | agent  | correct labels, or label by hand                 |
 | `POST /tickets/:id/triage/approve` | agent  | accept the current labels                        |
+| `POST /tickets/:id/drafts/stream`  | agent  | write a reply draft (server-sent events)         |
+| `POST /drafts/:id/review`          | agent  | approve, edit or reject a draft                  |
+| `POST /tickets/:id/replies`        | agent  | send a reply written without a draft             |
+| `POST /tickets/:id/refine`         | agent  | fix spelling and grammar in a reply              |
+| `POST /tickets/:id/attachments`    | agent  | upload an image or video for a reply             |
+| `GET /attachments/:id`             | agent  | read an uploaded file                            |
+| `GET /llm/quota`                   | agent  | today's model usage against the limits           |
 | `GET /triage/overview`             | agent  | counts, routes and reply runway for open tickets |
 | `POST /triage/autopilot`           | agent  | approve sure, non-urgent suggestions             |
 | `POST /triage/autopilot/undo`      | agent  | take approvals back                              |
@@ -175,6 +183,56 @@ flowchart LR
 - A correction keeps the suggested value in `overrides`, as a feedback signal.
 - Prompts are versioned files in `libs/triage/api/src/lib/prompts`; `PROMPT_CLASSIFY` picks
   one.
+
+## Drafting
+
+```mermaid
+flowchart LR
+    T[POST /tickets/:id/drafts/stream] --> P[prompt draft/v1]
+    P --> R[LLM router]
+    R --> Q[Groq<br/>primary]
+    R -. fallback .-> G[Gemini]
+    R -- tokens over SSE --> W[editor]
+    W --> V[POST /drafts/:id/review]
+    V -- approve or edit --> S[ticket resolved]
+    V -- reject --> O[ticket stays open]
+```
+
+- The model sees the thread, a tone guide, a short list of fictional product facts and, when
+  the ticket has them, its labels.
+- "Refine" (`POST /tickets/:id/refine`) fixes spelling and grammar in the agent's text. Only the
+  pieces of text go to the model, so formatting and files stay as they are.
+- `LLM_DRAFT` lists the providers. Until the first piece of text arrives (10 s at most), a
+  failure retries and falls back. After that the draft never changes model: the partial text
+  is kept and marked `failed`. The whole reply has 60 s.
+- Stop closes the request, which cancels the model call. No email goes out: "Send reply" adds
+  the reply to the conversation and resolves the ticket.
+- A review records the action, the final text and `edit_ratio` (edit distance over length).
+- `llm_calls` also stores the time to the first token. A cancelled call is logged as `error`.
+- `PROMPT_DRAFT` picks the prompt version.
+
+### Ticket keys
+
+Every ticket has a key such as `OPS-12`, numbered oldest first. The key in the ticket dialog
+opens the ticket on its own page (`/triage/browse/OPS-12`), and search finds a ticket by key.
+
+### Reply editor
+
+The reply box is always open: write the reply, or let the AI draft it. It is a
+rich editor built on TipTap: headings, text styles and colour, lists and action items, links,
+tables, code blocks, quotes, coloured panels, a `/` insert menu, Markdown shortcuts, and
+images and videos by button, paste or drag and drop.
+
+- A reply is stored as a JSON document, never HTML. The API accepts only the known nodes and
+  marks, `http(s)` and `mailto` links, and images or videos uploaded to that ticket.
+- Files live in PostgreSQL to stay free: 2 MB an image, 8 MB a video, 10 files a ticket and
+  `ATTACHMENTS_MAX_TOTAL_MB` (100) in all. The type is read from the file's content.
+- Not built: mentions, status labels, expand sections, syntax colours and other file types.
+
+### AI quota
+
+Settings shows the calls and tokens used today for each model, and what is left, counted from
+`llm_calls` (UTC day). `LLM_LIMITS` holds each model's daily limits.
 
 ## Database
 

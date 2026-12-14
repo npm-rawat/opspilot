@@ -35,9 +35,17 @@ const total = (scores: readonly number[], min: number, max: number) =>
             </p>
         </div>
         <div class="range">
-            <div class="bars" aria-hidden="true">
+            <div class="bars">
                 @for (bar of bars(); track bar.from) {
-                    <i [class.on]="bar.on" [style.height.%]="bar.height"></i>
+                    <button
+                        type="button"
+                        [disabled]="!bar.count"
+                        [attr.aria-label]="bar.label"
+                        [title]="bar.label"
+                        (click)="pick(bar.from, bar.to)"
+                    >
+                        <i [class.on]="bar.on" [style.height.%]="bar.height"></i>
+                    </button>
                 }
             </div>
             <div class="track" [style.--low.%]="low()" [style.--high.%]="high()"></div>
@@ -98,11 +106,14 @@ export class ConfidenceFilter {
             const from = i * STEP;
             // The last bar also holds 100%.
             const to = from + STEP === 100 ? 100 : from + STEP - 1;
-            return { from, count: total(this.scores(), from, to) };
+            return { from, to, count: total(this.scores(), from, to) };
         });
         const peak = Math.max(1, ...counts.map((bar) => bar.count));
-        return counts.map(({ from, count }) => ({
+        return counts.map(({ from, to, count }) => ({
             from,
+            to,
+            count,
+            label: `${from} to ${to}%: ${count} ${count === 1 ? 'ticket' : 'tickets'}`,
             on: from + STEP > this.low() && from <= this.high(),
             // A square root keeps small groups visible beside a tall one.
             height: count ? Math.sqrt(count / peak) * 100 : 6,
@@ -118,6 +129,13 @@ export class ConfidenceFilter {
             active: range?.min === min && range.max === max,
         }));
     });
+
+    /** Shows the tickets of one bar; a second click takes the filter off. */
+    protected pick(min: number, max: number): void {
+        const range = this.range();
+        const same = range?.min === min && range.max === max;
+        this.rangeChange.emit(same ? null : { min, max });
+    }
 
     protected drag(end: 'min' | 'max', event: Event): void {
         const input = event.target as HTMLInputElement;

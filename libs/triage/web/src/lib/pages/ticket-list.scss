@@ -234,28 +234,6 @@ em {
     padding: 12px 18px;
 }
 
-.bulk {
-    position: fixed;
-    z-index: 15;
-    bottom: 22px;
-    left: 50%;
-    translate: -50% 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 10px 9px 20px;
-    border-radius: 40px;
-    background: var(--ops-panel);
-    white-space: nowrap;
-    animation: rise 0.25s var(--ops-spring);
-}
-
-@keyframes rise {
-    from {
-        transform: translateY(140px);
-    }
-}
-
 /* A bottom bar on phones, like an app. */
 .tabbar {
     display: none;
@@ -312,11 +290,5 @@ em {
 
     .tabbar {
         display: flex;
-    }
-
-    .bulk {
-        bottom: 96px;
-        gap: 6px;
-        padding-left: 14px;
     }
 }

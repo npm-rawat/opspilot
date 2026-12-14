@@ -94,6 +94,7 @@ The router (not the adapters) owns retry, timeout, fallback, schema validation a
 - Groq's [rate-limit table](https://console.groq.com/docs/rate-limits) shows 30 RPM, 1,000 RPD, 8K TPM, 200K TPD for both `gpt-oss` models. The page text did not clearly label it as the free plan. Confirmed on 3 Dec 2026: the "Free Plan Limits" tab shows these numbers.
 - Google does not publish free-tier limits; [AI Studio](https://aistudio.google.com/docs/rate-limits) shows them per project. Read on 3 Dec 2026 for this project: `gemini-3.5-flash-lite` free tier shows 15 RPM, 250K TPM, 500 RPD.
 - One third-party blog says Groq free limits drop to 10 RPM and 100 RPD from 14 Dec 2026. The official page announces no change. Re-check on 14 Dec.
+- Re-checked on 15 Dec 2026: Groq limits are now lower. The `x-ratelimit` headers of this account show 100 requests a day and 8K tokens a minute for both `gpt-oss` models, and the rate-limit page lists 10 RPM, 100 RPD, 8K TPM, 200K TPD. Drafting keeps Groq first and falls back to Gemini when the limit is hit.
 - Gemini free-tier content is used to improve Google products. Synthetic data only, and the demo shows a "do not enter real data" notice.
 
 ---

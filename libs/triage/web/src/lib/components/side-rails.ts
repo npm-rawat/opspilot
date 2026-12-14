@@ -90,6 +90,7 @@ export class SideRails {
                 name: 'Resolved',
                 icon: 'task_alt',
                 color: '#2fb457',
+                count: o.resolved,
                 filter: { status: 'resolved' },
             },
         ];

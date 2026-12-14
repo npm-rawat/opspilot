@@ -19,10 +19,11 @@ export const RunwayTicket = z.object({
 });
 export type RunwayTicket = z.infer<typeof RunwayTicket>;
 
-/** Counts over every open (not resolved) ticket, except `approved`. */
+/** Counts over every open (not resolved) ticket, unless a field says otherwise. */
 export const TriageOverview = z.object({
     open: z.number().int(),
     needsYou: z.number().int(),
+    resolved: z.number().int(),
     autopiloted: z.number().int(),
     /** Over every ticket, resolved ones too: what the approval filters would list. */
     approved: z.record(ApprovalSource, z.number().int()),

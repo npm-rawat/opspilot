@@ -2,6 +2,7 @@ import { Customer, PageQuery, pageOf } from '@opspilot/shared/contracts';
 import { z } from 'zod';
 import { Category, Priority, Sentiment, Team } from './labels';
 import { KeyQuote } from './quote';
+import { RichDoc } from './rich-text';
 
 export const Channel = z.enum(['email', 'chat', 'web']);
 export type Channel = z.infer<typeof Channel>;
@@ -51,7 +52,7 @@ export const TicketListQuery = z.strictObject({
      */
     confidenceMin: percent.optional(),
     confidenceMax: percent.optional(),
-    /** Case-insensitive match on the subject. */
+    /** Case-insensitive match on the subject, or a ticket key such as `OPS-12`. */
     q: z.string().trim().max(100).optional(),
     sort: TicketSort.default('-createdAt'),
 });
@@ -90,6 +91,8 @@ export type TriageResult = z.infer<typeof TriageResult>;
 
 export const TicketListItem = z.object({
     id: z.uuid(),
+    /** Shown as `OPS-<number>`. */
+    number: z.number().int().positive(),
     subject: z.string(),
     channel: Channel,
     status: TicketStatus,
@@ -117,6 +120,8 @@ export const TicketMessage = z.object({
     id: z.uuid(),
     author: MessageAuthor,
     body: z.string(),
+    /** Set on replies written in the editor. */
+    doc: RichDoc.nullish(),
     createdAt: z.iso.datetime(),
 });
 export type TicketMessage = z.infer<typeof TicketMessage>;

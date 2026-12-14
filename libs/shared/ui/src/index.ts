@@ -7,4 +7,5 @@ export * from './lib/segmented';
 export * from './lib/server-wake';
 export * from './lib/session';
 export * from './lib/shell-actions';
+export * from './lib/sse';
 export * from './lib/theme';

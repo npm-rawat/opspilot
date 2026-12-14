@@ -51,6 +51,49 @@ describe('GroqProvider', () => {
     });
 });
 
+const stream = (...events: object[]) =>
+    new Response(
+        [...events.map((e) => `data: ${JSON.stringify(e)}`), 'data: [DONE]', ''].join(
+            '\n\n',
+        ),
+    );
+
+const collect = async (chunks: AsyncIterable<unknown>) => {
+    const all: unknown[] = [];
+    for await (const chunk of chunks) all.push(chunk);
+    return all;
+};
+
+describe('GroqProvider.streamText', () => {
+    const request = { system: 's', user: 'u' };
+    const piece = (content: string, finish_reason: string | null = null) => ({
+        choices: [{ delta: { content }, finish_reason }],
+    });
+
+    it('yields the text, then the usage Groq reports', async () => {
+        const seen: RequestInit[] = [];
+        const response = stream(piece('Hi '), piece('there', 'stop'), {
+            choices: [],
+            x_groq: { usage: { prompt_tokens: 3, completion_tokens: 4 } },
+        });
+        expect(await collect(provider(response, seen).streamText(request))).toEqual([
+            { text: 'Hi ' },
+            { text: 'there' },
+            { text: '', usage: { inputTokens: 3, outputTokens: 4 } },
+        ]);
+        expect(JSON.parse(String(seen[0].body))).toMatchObject({ stream: true });
+    });
+
+    it('fails when the answer is cut off or the stream just ends', async () => {
+        await expect(
+            collect(provider(stream(piece('Hi', 'length'))).streamText(request)),
+        ).rejects.toMatchObject({ kind: 'invalid' });
+        await expect(
+            collect(provider(stream(piece('Hi'))).streamText(request)),
+        ).rejects.toMatchObject({ kind: 'error' });
+    });
+});
+
 describe('createProvider', () => {
     it('builds the provider named in the config value', () => {
         const built = createProvider('groq:openai/gpt-oss-20b', { GROQ_API_KEY: 'k' });

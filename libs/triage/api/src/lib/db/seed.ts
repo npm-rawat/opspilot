@@ -35,7 +35,11 @@ export async function seedDemoData(
     const data = DemoDataset.parse(fixture);
     const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
 
-    const ticketRows = data.tickets.map((t) => ({
+    // Oldest first, so ticket numbers follow age.
+    const oldestFirst = [...data.tickets].sort(
+        (a, b) => b.createdMinutesAgo - a.createdMinutesAgo,
+    );
+    const ticketRows = oldestFirst.map((t) => ({
         id: t.id,
         customerId: t.customerId,
         subject: t.subject,
@@ -75,6 +79,7 @@ export async function seedDemoData(
         ]) {
             await tx.delete(table);
         }
+        await tx.execute(sql`alter table tickets alter column number restart with 1`);
         await tx
             .insert(users)
             .values(Object.values(DEMO_USERS))

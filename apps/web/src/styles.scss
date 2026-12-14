@@ -139,6 +139,12 @@ input {
     color: #fff;
 }
 
+.ops-btn.round {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+}
+
 .ops-btn:disabled {
     opacity: 0.45;
     cursor: default;
@@ -321,6 +327,109 @@ kbd {
 }
 
 /* Work in progress on something already on screen. */
+/*
+ * What is running and what is selected, over the bottom of the ticket list.
+ * (Here, not in the component, to keep its stylesheet within budget.)
+ */
+ops-ticket-list .dock {
+    position: fixed;
+    z-index: 15;
+    bottom: 22px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    margin-inline: auto;
+    animation: dock-rise 0.25s var(--ops-spring);
+}
+
+ops-ticket-list .bulk {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px 9px 20px;
+    border-radius: 40px;
+    background: var(--ops-panel);
+    white-space: nowrap;
+}
+
+/* Why no more can be selected, or why the AI cannot take them all. */
+ops-ticket-list .limit {
+    box-sizing: border-box;
+    width: min(380px, calc(100vw - 24px));
+    padding: 10px 16px;
+    border-radius: 22px;
+    background: var(--ops-panel);
+    font-size: 13px;
+
+    p {
+        margin: 0;
+    }
+
+    p + p {
+        margin-top: 6px;
+    }
+}
+
+@keyframes dock-rise {
+    from {
+        transform: translateY(140px);
+    }
+}
+
+/* On phones: above the tab bar, and tight enough to fit the screen. */
+@media (max-width: 699.98px) {
+    ops-ticket-list .dock {
+        bottom: 96px;
+    }
+
+    ops-ticket-list .bulk {
+        gap: 5px;
+        padding-left: 12px;
+        font-size: 13px;
+
+        .ops-btn {
+            padding-inline: 10px;
+            font-size: 13px;
+        }
+    }
+}
+
+/*
+ * A ticket the AI has just labelled lights up, in the list and on the board. It
+ * only shows while animating, so with animations off there is nothing to see.
+ */
+.ops-zap {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--ops-accent);
+    border-radius: inherit;
+    background: var(--ops-tint);
+    opacity: 0;
+    pointer-events: none;
+    animation: ops-zap 1.6s var(--ops-ios);
+}
+
+@keyframes ops-zap {
+    15%,
+    55% {
+        opacity: 1;
+    }
+}
+
+.zapped ops-confidence-ring {
+    animation: ops-pop 0.7s var(--ops-spring);
+}
+
+@keyframes ops-pop {
+    40% {
+        scale: 1.3;
+    }
+}
+
 .ops-busy {
     animation: ops-busy 0.7s ease-in-out infinite alternate;
     pointer-events: none;
@@ -600,14 +709,14 @@ ops-team-board .ops-peek {
     }
 }
 
-ops-team-board a:has(.ops-peek) {
+ops-team-board .card:has(.ops-peek) {
     transition:
         scale 0.25s var(--ops-ios),
         border-color 0.25s ease;
 }
 
-ops-team-board a:has(.ops-peek):focus-visible,
-ops-team-board .board:not(:has(.cdk-drag-placeholder)) a:has(.ops-peek):hover {
+ops-team-board .card:has(.ops-peek):focus-within,
+ops-team-board .board:not(:has(.cdk-drag-placeholder)) .card:has(.ops-peek):hover {
     scale: 1.03;
     border-color: var(--ops-accent);
 

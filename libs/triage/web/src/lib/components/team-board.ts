@@ -1,3 +1,4 @@
+import { ticketKey } from '@opspilot/triage/contracts';
 import {
     type CdkDragDrop,
     CdkDrag,
@@ -19,6 +20,7 @@ import { Team, TEAM_NAMES, type TicketListItem } from '@opspilot/triage/contract
 import { TEAM_COLORS } from '../data/labels';
 import { age } from '../data/time';
 import { ConfidenceRing } from './confidence-ring';
+import { pickedState, SelectBox } from './select-box';
 
 export interface TeamMove {
     ticketId: string;
@@ -28,8 +30,35 @@ export interface TeamMove {
 /** The tickets on this page by team. Drag one to move it to another team. */
 @Component({
     selector: 'ops-team-board',
-    imports: [CdkDrag, CdkDropList, CdkDropListGroup, RouterLink, ConfidenceRing],
+    imports: [
+        CdkDrag,
+        CdkDropList,
+        CdkDropListGroup,
+        RouterLink,
+        ConfidenceRing,
+        SelectBox,
+    ],
     template: `
+        @if (tickets().length) {
+            <div class="all ops-glass">
+                <ops-select-box
+                    [checked]="all()"
+                    [label]="
+                        tickets().length > limit()
+                            ? 'Select the first ' + limit() + ' tickets'
+                            : 'Select all tickets on this page'
+                    "
+                    (flip)="toggledAll.emit(all() !== 'true')"
+                />
+                <span aria-hidden="true" (click)="toggledAll.emit(all() !== 'true')">
+                    {{
+                        tickets().length > limit()
+                            ? 'Select first ' + limit()
+                            : 'Select all'
+                    }}
+                </span>
+            </div>
+        }
         <div class="board" cdkDropListGroup>
             @for (column of columns(); track column.name) {
                 <section
@@ -43,8 +72,8 @@ export interface TeamMove {
                         <span class="count ops-muted">{{ column.tickets.length }}</span>
                     </h3>
                     @for (ticket of column.tickets; track ticket.id) {
-                        <a
-                            class="ops-glass ops-light"
+                        <div
+                            class="card ops-glass ops-light"
                             cdkDrag
                             [cdkDragStartDelay]="delay"
                             [animate.enter]="ticket.id === dropped() ? '' : 'card-in'"
@@ -52,11 +81,35 @@ export interface TeamMove {
                             [animate.leave]="shrinking() ? 'card-out' : ''"
                             [cdkDragData]="ticket"
                             [cdkDragDisabled]="!ticket.triage"
-                            [routerLink]="['tickets', ticket.id]"
-                            queryParamsHandling="preserve"
+                            [class.picked]="selected().has(ticket.id)"
+                            [class.zapped]="triaged().has(ticket.id)"
                         >
-                            <!-- One grid item, so the closed preview adds no gap. -->
-                            <span>
+                            @if (triaged().has(ticket.id)) {
+                                <span class="ops-zap" aria-hidden="true"></span>
+                            }
+                            <ops-select-box
+                                [checked]="selected().has(ticket.id) ? 'true' : 'false'"
+                                [label]="'Select ' + ticket.subject"
+                                [blocked]="
+                                    selected().size >= limit() &&
+                                    !selected().has(ticket.id)
+                                "
+                                (flip)="toggled.emit(ticket.id)"
+                            />
+                            <a
+                                class="key"
+                                [routerLink]="['browse', ticketKey(ticket.number)]"
+                                queryParamsHandling="preserve"
+                                title="Open as a full page"
+                            >
+                                {{ ticketKey(ticket.number) }}
+                            </a>
+                            <!-- Stretched over the card: the dialog opens anywhere. -->
+                            <a
+                                class="open"
+                                [routerLink]="['tickets', ticket.id]"
+                                queryParamsHandling="preserve"
+                            >
                                 <b>{{ ticket.subject }}</b>
                                 @if (lens() && ticket.triage && ticket.quote; as quote) {
                                     <span class="ops-peek">
@@ -74,7 +127,7 @@ export interface TeamMove {
                                         </span>
                                     </span>
                                 }
-                            </span>
+                            </a>
                             <span class="who">
                                 <ops-confidence-ring
                                     [priority]="ticket.triage?.priority ?? null"
@@ -83,13 +136,39 @@ export interface TeamMove {
                                 {{ ticket.customer.name.split(' ')[0] }} ·
                                 {{ age(ticket.createdAt) }}
                             </span>
-                        </a>
+                        </div>
                     }
                 </section>
             }
         </div>
     `,
     styles: `
+        .all {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px 16px 8px 10px;
+            color: var(--ops-muted);
+            font-size: 13px;
+
+            span {
+                cursor: pointer;
+            }
+        }
+
+        .card ops-select-box {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1;
+        }
+
+        section .card.ops-glass.picked {
+            border-color: var(--ops-accent);
+            background: var(--ops-tint);
+        }
+
         .board {
             display: grid;
             grid-auto-flow: column;
@@ -137,24 +216,51 @@ export interface TeamMove {
             border-radius: 50%;
         }
 
-        a {
+        .card {
             display: grid;
             gap: 8px;
             padding: 12px;
             border-radius: 22px;
-            color: inherit;
-            text-decoration: none;
             font-size: 13px;
             line-height: 1.4;
             overflow-wrap: anywhere;
             cursor: grab;
         }
 
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .key {
+            position: relative;
+            z-index: 1;
+            justify-self: start;
+            color: var(--ops-accent);
+            font-size: 12px;
+            font-weight: 700;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+
+        .open::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+        }
+
+        .open b {
+            display: block;
+        }
+
         /*
          * No drop shadow: the board scrolls sideways, so it would be cut off at
          * the board's edge and show as a dark rectangle.
          */
-        section a.ops-glass:not(.cdk-drag-preview, .cdk-drag-placeholder) {
+        section .card.ops-glass:not(.cdk-drag-preview, .cdk-drag-placeholder) {
             box-shadow:
                 inset 1px 1px 1px var(--ops-hi),
                 inset -1px -1px 1px var(--ops-rim);
@@ -195,7 +301,7 @@ export interface TeamMove {
         }
 
         /* The other cards glide aside to make room. */
-        .cdk-drop-list-dragging a:not(.cdk-drag-placeholder) {
+        .cdk-drop-list-dragging .card:not(.cdk-drag-placeholder) {
             transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
@@ -255,12 +361,26 @@ export interface TeamMove {
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamBoard {
+    protected readonly ticketKey = ticketKey;
     readonly tickets = input.required<TicketListItem[]>();
     /** True while cards are being taken away, so they animate out. */
     readonly shrinking = input(false);
     /** AI Lens: a card under the pointer shows the telling words. */
     readonly lens = input(false);
+    readonly selected = input.required<ReadonlySet<string>>();
+    /** The most tickets that can be selected at once. */
+    readonly limit = input(Infinity);
+    /** Just labelled by the AI. */
+    readonly triaged = input<ReadonlySet<string>>(new Set());
+    readonly toggled = output<string>();
+    /** True to select every card, false to select none. */
+    readonly toggledAll = output<boolean>();
     readonly moved = output<TeamMove>();
+
+    /** The state of the "select all" box. */
+    protected readonly all = computed(() =>
+        pickedState(this.tickets(), this.selected(), this.limit()),
+    );
 
     /**
      * The tickets in the order shown. A drop changes it at once, so the card stays

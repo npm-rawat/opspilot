@@ -1,0 +1,67 @@
+@if (ticket(); as t) {
+<div class="main">
+    <div class="strip">
+        @if (full()) {
+        <b class="key">{{ key() }}</b>
+        } @else {
+        <a class="key" [routerLink]="['../../browse', key()]" title="Open as a full page">
+            {{ key() }}
+        </a>
+        }
+        <button
+            type="button"
+            class="copy"
+            [attr.aria-label]="copied() ? 'Link copied' : 'Copy link'"
+            [title]="copied() ? 'Link copied' : 'Copy link'"
+            (click)="copyLink()"
+        >
+            <ops-icon [name]="copied() ? 'check' : 'link'" />
+        </button>
+        <span class="class">
+            {{ t.triage ? labelText(t.triage.priority) + ' priority' : 'No priority yet'
+            }}
+        </span>
+    </div>
+
+    <div class="route">
+        <div>
+            <small>From</small>
+            <b>{{ t.customer.name }}</b>
+        </div>
+        <div class="flight" [class.parked]="progress() === 0" aria-hidden="true">
+            <span [style.left.%]="progress()"><ops-icon name="plane" /></span>
+        </div>
+        <div class="to">
+            <small>To</small>
+            <b>{{ team() }}</b>
+        </div>
+    </div>
+
+    <div class="subject">
+        <ops-confidence-ring
+            [priority]="t.triage?.priority ?? null"
+            [confidence]="t.triage?.confidence ?? null"
+        />
+        <h1>{{ t.subject }}</h1>
+    </div>
+</div>
+
+<dl class="stub">
+    <div>
+        <dt>Plan</dt>
+        <dd>{{ labelText(t.customer.plan) }}</dd>
+    </div>
+    <div>
+        <dt>Via</dt>
+        <dd>{{ labelText(t.channel) }}</dd>
+    </div>
+    <div>
+        <dt>{{ t.resolvedAt ? 'Answered in' : 'Waiting' }}</dt>
+        <dd>{{ waited() }}</dd>
+    </div>
+    <div>
+        <dt>Status</dt>
+        <dd [class.stamp]="t.status === 'resolved'">{{ labelText(t.status) }}</dd>
+    </div>
+</dl>
+}

@@ -5,6 +5,7 @@ ul {
 }
 
 li {
+    position: relative;
     content-visibility: auto;
     contain-intrinsic-size: auto 62px;
     display: grid;
@@ -88,34 +89,54 @@ li.empty {
     padding: 22px;
 }
 
-.check {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 1.5px solid var(--ops-muted);
-    border-radius: 50%;
-    background: none;
-    color: #fff;
-    cursor: pointer;
+/* The "select all" line, its box above the rows' boxes. */
+li.all {
+    contain-intrinsic-size: auto 43px;
+    grid-template-columns: 22px minmax(0, 1fr);
+    font-size: 13px;
 
-    ops-icon {
-        width: 14px;
-        height: 14px;
-    }
-
-    &[aria-checked='true'] {
-        border-color: var(--ops-accent);
-        background: var(--ops-accent);
+    span {
+        justify-self: start;
+        cursor: pointer;
     }
 }
 
 .title {
+    position: relative;
     display: block;
     min-width: 0;
+}
+
+.title a {
     color: inherit;
     text-decoration: none;
+}
+
+.title .key {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    color: var(--ops-accent);
+    font-size: 12px;
+    font-weight: 700;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.open {
+    min-width: 0;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
+    b {
+        display: block;
+    }
 }
 
 .subject {
@@ -245,9 +266,16 @@ mark {
         padding: 10px 14px;
     }
 
-    .check,
-    .priority {
+    ops-select-box,
+    .priority,
+    li.all {
         display: none;
+    }
+
+    /* With that line gone, the first ticket is the top of the card. */
+    li.all + li {
+        border-top: 0;
+        border-radius: 30px 30px 0 0;
     }
 
     .subject {
