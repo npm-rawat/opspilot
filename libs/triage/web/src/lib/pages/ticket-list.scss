@@ -1,9 +1,15 @@
-h1 {
+.large {
     margin: 0;
-    font-size: 31px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.022em;
     line-height: 1.2;
+}
+
+.greeting {
+    margin: 2px 0 0;
+    color: var(--ops-muted);
+    font-size: 17px;
 }
 
 em {
@@ -20,7 +26,7 @@ em {
     box-sizing: border-box;
     margin: 14px 0 18px;
     padding: 3px;
-    border-radius: 30px;
+    border-radius: var(--ops-radius);
     background: var(--ops-glass-2);
     box-shadow:
         inset 1px 1px 2px #0000001a,
@@ -32,7 +38,7 @@ em {
         min-width: 14px;
         padding: 0;
         border: 0;
-        border-radius: 20px;
+        border-radius: var(--ops-radius);
         background: var(--c);
         box-shadow: inset 0 2px 2px #ffffff80;
         cursor: pointer;
@@ -128,7 +134,7 @@ em {
 }
 
 .toolbar {
-    scroll-margin-top: 76px;
+    scroll-margin-top: 68px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -178,21 +184,20 @@ em {
     position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    padding: 3px;
-    border-radius: 30px;
+    padding: 2px;
+    border-radius: var(--ops-radius-control);
+    background: var(--ops-soft);
 
     &::before {
         content: '';
         position: absolute;
-        top: 3px;
-        bottom: 3px;
-        left: 3px;
-        width: calc(50% - 3px);
-        border-radius: 30px;
-        background: var(--ops-glass);
-        box-shadow:
-            inset 1px 1px 1px var(--ops-hi),
-            0 3px 10px #00000024;
+        top: 2px;
+        bottom: 2px;
+        left: 2px;
+        width: calc(50% - 2px);
+        border-radius: 7px;
+        background: var(--ops-thumb);
+        box-shadow: 0 1px 4px #0000002e;
         transition: transform 0.25s var(--ops-spring);
     }
 
@@ -234,44 +239,6 @@ em {
     padding: 12px 18px;
 }
 
-/* A bottom bar on phones, like an app. */
-.tabbar {
-    display: none;
-    position: fixed;
-    z-index: 14;
-    bottom: 14px;
-    left: 50%;
-    translate: -50% 0;
-    gap: 2px;
-    padding: 6px;
-    border-radius: 40px;
-    backdrop-filter: blur(14px) saturate(160%);
-
-    button {
-        display: grid;
-        justify-items: center;
-        gap: 1px;
-        min-width: 72px;
-        padding: 7px 6px;
-        border: 0;
-        border-radius: 32px;
-        background: none;
-        color: inherit;
-        font-size: 11px;
-        font-weight: 600;
-    }
-
-    button[aria-pressed='true'] {
-        background: var(--ops-tint);
-        color: var(--ops-accent);
-    }
-
-    ops-icon {
-        width: 21px;
-        height: 21px;
-    }
-}
-
 @media (max-width: 899.98px) {
     .widgets {
         grid-template-columns: minmax(0, 1fr);
@@ -279,16 +246,12 @@ em {
 }
 
 @media (max-width: 699.98px) {
-    h1 {
-        font-size: 24px;
+    .greeting {
+        font-size: 15px;
     }
 
     .views,
     .grow {
         display: none;
-    }
-
-    .tabbar {
-        display: flex;
     }
 }

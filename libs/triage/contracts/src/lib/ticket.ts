@@ -119,6 +119,8 @@ export type TicketListResponse = z.infer<typeof TicketListResponse>;
 export const TicketMessage = z.object({
     id: z.uuid(),
     author: MessageAuthor,
+    /** The account that replied, where it was recorded. */
+    authorName: z.string().nullish(),
     body: z.string(),
     /** Set on replies written in the editor. */
     doc: RichDoc.nullish(),
@@ -143,5 +145,6 @@ export const TicketDetail = TicketListItem.omit({
     messages: z.array(TicketMessage),
     triage: TriageResult.nullable(),
     latestDraft: Draft.nullable(),
+    reopenedAt: z.iso.datetime().nullish(),
 });
 export type TicketDetail = z.infer<typeof TicketDetail>;

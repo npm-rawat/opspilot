@@ -88,7 +88,7 @@ const HINT = 'Each plane is a ticket. Tap one to open it.';
             height: 22px;
             margin-right: 14px;
             border-right: 3px solid var(--c);
-            border-radius: 20px;
+            border-radius: var(--ops-radius);
             background: var(--ops-soft);
         }
 
@@ -139,7 +139,7 @@ const HINT = 'Each plane is a ticket. Tap one to open it.';
             translate: 0 -50%;
             padding: 0 8px;
             border: 0;
-            border-radius: 20px;
+            border-radius: var(--ops-radius);
             background: var(--ops-panel);
             color: var(--ops-text);
             font-size: 11px;

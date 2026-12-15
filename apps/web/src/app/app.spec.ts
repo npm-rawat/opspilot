@@ -6,7 +6,7 @@ import { App } from './app';
 import { moduleManifests } from './module-manifests';
 
 describe('App', () => {
-    it('builds the nav from the module manifests', async () => {
+    it('builds the tabs from the module manifests', async () => {
         TestBed.configureTestingModule({
             providers: [
                 provideRouter([]),
@@ -17,7 +17,12 @@ describe('App', () => {
         const fixture = TestBed.createComponent(App);
         await fixture.whenStable();
         const links = (fixture.nativeElement as HTMLElement).querySelectorAll('nav a');
-        expect(links.length).toBe(moduleManifests.length);
-        expect(links[0].getAttribute('href')).toBe('/triage');
+        // The tickets module has two tabs, and Settings closes the row.
+        expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual([
+            '/triage',
+            '/triage',
+            ...moduleManifests.slice(1).map((module) => `/${module.id}`),
+            '/settings',
+        ]);
     });
 });

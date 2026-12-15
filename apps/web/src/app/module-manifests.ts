@@ -10,4 +10,11 @@ export const moduleManifests: readonly ModuleManifest[] = [
         roles: ['agent', 'admin'],
         loadChildren: () => import('@opspilot/triage/web').then((m) => m.triageRoutes),
     },
+    {
+        id: 'dashboard',
+        title: 'Dashboard',
+        icon: 'bar_chart',
+        roles: ['agent', 'admin'],
+        loadChildren: () => import('@opspilot/triage/web').then((m) => m.dashboardRoutes),
+    },
 ];

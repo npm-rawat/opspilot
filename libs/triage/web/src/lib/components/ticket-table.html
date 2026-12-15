@@ -1,24 +1,21 @@
-<ul class="ops-glass">
-    @if (tickets().length) {
-    <li class="all">
-        <ops-select-box
-            [checked]="all()"
-            [label]="
+@if (tickets().length) {
+<div class="ops-select-all ops-glass">
+    <ops-select-box
+        [checked]="all()"
+        [label]="
                 tickets().length > limit()
                     ? 'Select the first ' + limit() + ' tickets'
                     : 'Select all tickets on this page'
             "
-            (flip)="toggledAll.emit(all() !== 'true')"
-        />
-        <span
-            class="ops-muted"
-            aria-hidden="true"
-            (click)="toggledAll.emit(all() !== 'true')"
-        >
-            {{ tickets().length > limit() ? 'Select first ' + limit() : 'Select all' }}
-        </span>
-    </li>
-    } @for (ticket of tickets(); track ticket.id) {
+        (flip)="toggledAll.emit(all() !== 'true')"
+    />
+    <span aria-hidden="true" (click)="toggledAll.emit(all() !== 'true')">
+        {{ tickets().length > limit() ? 'Select first ' + limit() : 'Select all' }}
+    </span>
+</div>
+}
+<ul class="ops-glass">
+    @for (ticket of tickets(); track ticket.id) {
     <li
         animate.enter="row-in"
         [animate.leave]="shrinking() ? 'row-out' : ''"

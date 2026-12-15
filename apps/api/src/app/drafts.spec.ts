@@ -104,6 +104,44 @@ describe('draft endpoints', () => {
         await database?.close();
     });
 
+    describe('reopen', () => {
+        const reopen = (id: string, as = token) =>
+            request(app.getHttpServer())
+                .post(`/api/v1/tickets/${id}/reopen`)
+                .auth(as, { type: 'bearer' });
+        const adminToken = async () => {
+            const login = await request(app.getHttpServer())
+                .post('/api/v1/auth/demo')
+                .send({ role: 'admin' });
+            return DemoLoginResponse.parse(login.body).token;
+        };
+
+        it('lets only an admin take a resolved ticket back', async () => {
+            const id = ticketWith('resolved');
+            const refused = await reopen(id).expect(403);
+            expect(code(refused.body)).toBe('forbidden');
+
+            const admin = await adminToken();
+            const ticket = TicketDetail.parse((await reopen(id, admin).expect(200)).body);
+
+            expect(ticket).toMatchObject({ status: 'triaged', resolvedAt: null });
+            expect(ticket.reopenedAt).toBeTruthy();
+            const again = await reopen(id, admin).expect(409);
+            expect(code(again.body)).toBe('ticket_not_resolved');
+        });
+
+        it('records who replied', async () => {
+            const res = await post(`/tickets/${ticketWith('triaged')}/replies`, {
+                body: 'Sorted for you.',
+            }).expect(200);
+
+            expect(TicketDetail.parse(res.body).messages.at(-1)).toMatchObject({
+                author: 'agent',
+                authorName: 'Demo Agent',
+            });
+        });
+    });
+
     describe('stream', () => {
         it('sends the reply in pieces and stores it', async () => {
             const id = ticketWith('triaged');

@@ -51,7 +51,7 @@ export const CATEGORY_LOOKS: Readonly<Record<Category, Look>> = {
     feature_request: { icon: 'lightbulb', color: '#d9a400' },
 };
 
-const PRIORITY_LOOKS: Readonly<Record<Priority, Look>> = {
+export const PRIORITY_LOOKS: Readonly<Record<Priority, Look>> = {
     low: { icon: 'keyboard_arrow_down', color: '#8e8e93' },
     medium: { icon: 'drag_handle', color: '#3e7bfa' },
     high: { icon: 'keyboard_arrow_up', color: '#f08c00' },

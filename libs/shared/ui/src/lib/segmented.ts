@@ -35,19 +35,20 @@ export interface Segment {
             grid-auto-flow: column;
             grid-auto-columns: 1fr;
             max-width: 100%;
-            padding: 3px;
-            border-radius: 40px;
+            padding: 2px;
+            border-radius: var(--ops-radius-control);
             background: var(--ops-soft);
         }
 
         .thumb {
             position: absolute;
-            top: 3px;
-            bottom: 3px;
-            left: 3px;
-            width: calc((100% - 6px) / var(--count));
-            border-radius: 40px;
-            background: var(--ops-accent);
+            top: 2px;
+            bottom: 2px;
+            left: 2px;
+            width: calc((100% - 4px) / var(--count));
+            border-radius: 7px;
+            background: var(--ops-thumb);
+            box-shadow: 0 1px 4px #0000002e;
             transform: translateX(calc(var(--at) * 100%));
             transition: transform 0.25s var(--ops-spring);
         }
@@ -57,17 +58,13 @@ export interface Segment {
             min-width: 44px;
             padding: 6px 12px;
             border: 0;
-            border-radius: 40px;
+            border-radius: 7px;
             background: none;
             color: var(--ops-text);
             font-size: 13px;
             font-weight: 600;
             white-space: nowrap;
             cursor: pointer;
-        }
-
-        button[aria-pressed='true'] {
-            color: #fff;
         }
     `,
     host: {

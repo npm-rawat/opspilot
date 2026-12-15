@@ -33,30 +33,30 @@ aside {
 }
 
 /* The page is 1120px wide; each side needs a 36px gap and about 160px beside it. */
-@media (min-width: 1540px) {
+@media (min-width: 1794px) {
     :host {
         display: contents;
     }
 
     aside {
         position: fixed;
-        top: 82px;
+        top: 74px;
         z-index: 5;
         display: grid;
         align-content: start;
         gap: 12px;
-        width: min(250px, calc(50% - 608px));
-        max-height: calc(100vh - 96px);
+        width: min(250px, calc(50% - 608px - var(--ops-side) / 2));
+        max-height: calc(100vh - 88px);
         overflow-y: auto;
         scrollbar-width: none;
     }
 
     .left {
-        right: calc(50% + 596px);
+        right: calc(50% + 596px - var(--ops-side) / 2);
     }
 
     .right {
-        left: calc(50% + 596px);
+        left: calc(50% + 596px + var(--ops-side) / 2);
     }
 
     .keys {
@@ -70,7 +70,7 @@ aside {
  */
 aside section.ops-glass {
     padding: 12px 10px;
-    border-radius: 24px;
+    border-radius: var(--ops-radius);
     box-shadow:
         inset 1px 1px 1px var(--ops-hi),
         inset -1px -1px 1px var(--ops-rim);
@@ -86,7 +86,7 @@ button.item,
 button.ticket {
     width: 100%;
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--ops-radius);
     background: none;
     color: inherit;
     text-align: left;

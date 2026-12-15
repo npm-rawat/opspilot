@@ -3,7 +3,7 @@ ops-rich-editor {
 
     &.editable {
         border: 1px solid var(--ops-line);
-        border-radius: 18px;
+        border-radius: var(--ops-radius);
         background: var(--ops-soft);
 
         &:focus-within {
@@ -34,7 +34,7 @@ ops-rich-editor {
             margin: 0 auto;
             overflow: auto;
             border: 1px solid var(--ops-rim);
-            border-radius: 34px;
+            border-radius: var(--ops-radius);
             background: var(--ops-panel);
             box-shadow: 0 30px 80px #0006;
         }
@@ -112,7 +112,7 @@ ops-rich-editor {
         position: sticky;
         top: var(--ops-editor-top, -20px);
         z-index: 4;
-        border-radius: 17px 17px 0 0;
+        border-radius: var(--ops-radius) var(--ops-radius) 0 0;
         background: var(--ops-panel);
     }
 
@@ -156,7 +156,7 @@ ops-rich-editor {
         overflow: auto;
         padding: 6px;
         border: 1px solid var(--ops-line);
-        border-radius: 14px;
+        border-radius: var(--ops-radius);
         background: var(--ops-panel);
         box-shadow: var(--ops-shadow);
 
@@ -253,7 +253,7 @@ ops-rich-editor {
     overflow: auto;
     padding: 6px;
     border: 1px solid var(--ops-line);
-    border-radius: 14px;
+    border-radius: var(--ops-radius);
     background: var(--ops-panel);
     box-shadow: var(--ops-shadow);
 
@@ -286,6 +286,6 @@ ops-rich-editor {
     ops-rich-editor.expanded .frame {
         inset: 10px 0;
         width: calc(100% - 12px);
-        border-radius: 28px;
+        border-radius: var(--ops-radius);
     }
 }

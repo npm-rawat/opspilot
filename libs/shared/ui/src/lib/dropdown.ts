@@ -89,6 +89,7 @@ export interface Option {
             width: 100%;
             justify-content: flex-start;
             padding: 6px 11px 6px 13px;
+            color: var(--ops-text);
             font-weight: 500;
         }
 
@@ -126,7 +127,7 @@ export interface Option {
             margin: 6px 0;
             padding: 6px;
             border: 1px solid var(--ops-line);
-            border-radius: 22px;
+            border-radius: var(--ops-radius);
             background: var(--ops-panel);
             box-shadow: 0 18px 44px #0004;
             animation: open 0.18s var(--ops-spring);
@@ -148,7 +149,7 @@ export interface Option {
             gap: 10px;
             padding: 8px 12px;
             border: 0;
-            border-radius: 14px;
+            border-radius: var(--ops-radius);
             background: none;
             color: var(--ops-text);
             font-size: 14px;

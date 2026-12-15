@@ -5,10 +5,10 @@ A modular AI operations platform. Module A, a support ticket triage copilot, is 
 **Live demo:** <https://opspilot-d7s.pages.dev> (synthetic data). The API runs on free hosting
 and sleeps when idle, so the first load can take about a minute.
 
-**Status:** M4 (drafting). You can sign in as a demo user, browse and filter 500 synthetic
-tickets, classify one with a language model, correct its labels, stream a reply draft and
-approve, edit or reject it, on desktop and mobile. The dashboard is not built yet, and neither
-classification accuracy nor draft quality has been measured. The full plan is in
+**Status:** M5 (dashboard). You can sign in as a demo user, browse and filter 500 synthetic
+tickets, classify one with a language model, correct its labels, stream a reply draft, send it
+as written or edited, and see how triage is going on a dashboard, on desktop and mobile.
+Neither classification accuracy nor draft quality has been measured yet. The full plan is in
 [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
@@ -129,11 +129,16 @@ Prefix `/api/v1`. Every route except health and sign-in needs `Authorization: Be
 | `GET /triage/overview`             | agent  | counts, routes and reply runway for open tickets |
 | `POST /triage/autopilot`           | agent  | approve sure, non-urgent suggestions             |
 | `POST /triage/autopilot/undo`      | agent  | take approvals back                              |
+| `GET /stats/triage`                | agent  | dashboard numbers for a range of days            |
+| `POST /tickets/:id/reopen`         | admin  | take a resolved ticket back to open              |
 
 List parameters: `status`, `category`, `priority`, `team`, `q` (subject search),
 `needsYou`, `approvedBy` (`agent`, `autopilot` or `any`), `confidenceMin` and
 `confidenceMax` (whole percents), `page`,
 `pageSize` (up to 100) and `sort` (`-createdAt` default, `createdAt`, `-priority`, `priority`).
+
+`GET /stats/triage` takes `from` and `to` (`YYYY-MM-DD`, whole UTC days, both included, at most
+366 days; the default is the last 90 days).
 
 Errors always look like `{ "code", "message", "requestId", "details?" }`. Logs are JSON; each
 request carries an `x-request-id`, which is echoed in the response. Request and response shapes
@@ -154,6 +159,24 @@ AI Lens underlines the words of a ticket that say how bad the problem is. The mo
 them while triaging (classify prompt v2). For tickets triaged without them, or when the
 quoted words are not really in the message, a keyword rule picks instead (`quoteFor` in the
 triage contracts).
+
+## Dashboard
+
+`/dashboard` shows the last 7, 30 or 90 days, drawn with Chart.js. The numbers come from
+`GET /stats/triage`.
+
+| Shown                    | How it is counted                                                       |
+| ------------------------ | ----------------------------------------------------------------------- |
+| Tickets per day          | arrived (`created_at`) and resolved (`resolved_at`)                     |
+| By category, by priority | current labels of the tickets that arrived in the range                 |
+| Override rate            | current model suggestions with at least one label changed by an agent   |
+| Reply drafts             | AI drafts sent as written or edited first, and the average `edit_ratio` |
+| AI calls                 | calls, failures, fallbacks, tokens, latency p50 and p95, by task        |
+
+Seeded labels and replies typed without a draft are not a model's work, so they count in
+neither the override rate nor the draft split. The web app offers no "reject", so a
+"Rejected" share appears only if rejections were recorded through the API. Charts move only
+when animations are set to "full" in Settings.
 
 ## Classification
 

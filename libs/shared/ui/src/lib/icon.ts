@@ -15,6 +15,7 @@ const PATHS = {
     wand: 'm4 20 11-11M15 3v3M21 9h-3M19.500 4.500l-2 2M7 4v4M5 6h4',
     spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',
     list: 'M4 6h16M4 12h16M4 18h16',
+    chart: 'M4 20h16M7 16v-5M12 16V5M17 16V9',
     board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
     chevron: 'm7 10 5 5 5-5',
     close: 'M6 6l12 12M18 6 6 18',

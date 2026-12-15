@@ -1,7 +1,5 @@
-<h2>Reply</h2>
-
 @if (ticket().status === 'resolved') {
-<p class="ops-muted">This ticket is resolved. Any reply is in the conversation above.</p>
+<p class="ops-muted">This ticket is resolved, so it needs no new reply.</p>
 } @else { @if (streaming()) {
 <p class="writing" aria-busy="true">{{ typing() }}<span class="caret"></span></p>
 <div class="actions">
@@ -20,7 +18,7 @@
 }
 
 <!-- Only hidden while the AI writes, so typed text survives a failed request. -->
-<div [hidden]="streaming()">
+<div class="compose" [hidden]="streaming()">
     <ops-rich-editor
         class="draft"
         label="Reply"

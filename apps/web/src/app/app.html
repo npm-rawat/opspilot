@@ -9,53 +9,64 @@
         />
         OpsPilot
     </a>
-    <nav aria-label="Modules">
-        @for (module of modules; track module.id) {
-        <a routerLinkActive="active" [routerLink]="['/', module.id]">
-            {{ module.title }}
-        </a>
-        }
-    </nav>
     <span class="spacer"></span>
-    @if (shell.available()) {
-    <button type="button" class="ops-btn search" (click)="shell.request('search')">
+    @if (user()) {
+    <button type="button" class="ops-btn search" (click)="search()">
         <ops-icon name="search" />
-        <span>Search or run a command</span>
+        <span>Search<span class="more"> or run a command</span></span>
         <kbd>Ctrl K</kbd>
     </button>
-    <button
-        type="button"
-        class="ops-btn round"
-        aria-label="Take a tour"
-        title="Take a tour"
-        (click)="shell.request('tour')"
-    >
-        <ops-icon name="help" />
-    </button>
     }
-    <button
-        type="button"
-        class="ops-btn round"
-        [attr.aria-label]="theme.dark() ? 'Use light theme' : 'Use dark theme'"
-        (click)="theme.toggle()"
-    >
-        <ops-icon [name]="theme.dark() ? 'sun' : 'moon'" />
-    </button>
-    @if (user(); as signedInUser) {
-    <a class="account" routerLink="/settings" aria-label="Settings" title="Settings">
-        <ops-avatar />
-    </a>
-    <button
-        type="button"
-        class="ops-btn round signout"
-        aria-label="Sign out"
-        [title]="'Sign out ' + signedInUser.name"
-        (click)="signOut()"
-    >
-        <ops-icon name="logout" />
-    </button>
-    }
+    <div class="tools">
+        @if (shell.available()) {
+        <button
+            type="button"
+            class="ops-btn round"
+            aria-label="Take a tour"
+            title="Take a tour"
+            (click)="shell.request('tour')"
+        >
+            <ops-icon name="help" />
+        </button>
+        }
+        <button
+            type="button"
+            class="ops-btn round"
+            [attr.aria-label]="theme.dark() ? 'Use light theme' : 'Use dark theme'"
+            (click)="theme.toggle()"
+        >
+            <ops-icon [name]="theme.dark() ? 'sun' : 'moon'" />
+        </button>
+        @if (user(); as signedInUser) {
+        <a class="account" routerLink="/settings" aria-label="Settings" title="Settings">
+            <ops-avatar />
+        </a>
+        <button
+            type="button"
+            class="ops-btn round signout"
+            aria-label="Sign out"
+            [title]="'Sign out ' + signedInUser.name"
+            (click)="signOut()"
+        >
+            <ops-icon name="logout" />
+        </button>
+        }
+    </div>
 </header>
+
+<!-- A tab bar along the bottom; on wide screens, the sidebar's list. -->
+<nav class="tabs" aria-label="Pages" [hidden]="!user()">
+    @for (tab of tabs; track tab.title) {
+    <a
+        [routerLink]="tab.path"
+        [class.active]="current() === tab"
+        [attr.aria-current]="current() === tab ? 'page' : null"
+        (click)="tab.view && shell.askedView.set(tab.view)"
+    >
+        <ops-icon [name]="tab.icon" /> {{ tab.title }}
+    </a>
+    }
+</nav>
 
 <div role="status">
     @if (waking()) {

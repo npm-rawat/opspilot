@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ApiException } from '@opspilot/shared/api-core';
-import { customers, DATABASE, type Database } from '@opspilot/shared/db';
+import { customers, DATABASE, type Database, users } from '@opspilot/shared/db';
 import {
     quoteFor,
     ticketNumber,
@@ -188,6 +188,43 @@ export class TicketsService {
         return row.id;
     }
 
+    /** Takes a resolved ticket back to open. Its labels and replies stay. */
+    async reopen(id: string): Promise<TicketDetail> {
+        await this.db.transaction(async (tx) => {
+            const [ticket] = await tx
+                .select({ status: tickets.status })
+                .from(tickets)
+                .where(eq(tickets.id, id))
+                .for('update');
+            if (!ticket) throw ticketNotFound();
+            if (ticket.status !== 'resolved') {
+                throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    'ticket_not_resolved',
+                    'Only a resolved ticket can be reopened',
+                );
+            }
+            const [triage] = await tx
+                .select({ id: triageResults.id })
+                .from(triageResults)
+                .where(
+                    and(
+                        eq(triageResults.ticketId, id),
+                        eq(triageResults.isCurrent, true),
+                    ),
+                );
+            await tx
+                .update(tickets)
+                .set({
+                    status: triage ? 'triaged' : 'new',
+                    resolvedAt: null,
+                    reopenedAt: new Date(),
+                })
+                .where(eq(tickets.id, id));
+        });
+        return this.detail(id);
+    }
+
     async detail(id: string): Promise<TicketDetail> {
         const [row] = await this.db
             .select({ ticket: tickets, customer: customers, triage: triageResults })
@@ -198,8 +235,9 @@ export class TicketsService {
         if (!row) throw ticketNotFound();
         const [messages, [draft]] = await Promise.all([
             this.db
-                .select()
+                .select({ message: ticketMessages, authorName: users.name })
                 .from(ticketMessages)
+                .leftJoin(users, eq(users.id, ticketMessages.authorId))
                 .where(eq(ticketMessages.ticketId, id))
                 .orderBy(asc(ticketMessages.createdAt), asc(ticketMessages.id)),
             this.db
@@ -213,14 +251,16 @@ export class TicketsService {
         return {
             ...toTicket(row.ticket),
             customer: row.customer,
-            messages: messages.map((m) => ({
+            messages: messages.map(({ message: m, authorName }) => ({
                 id: m.id,
                 author: m.author,
+                authorName,
                 body: m.body,
                 doc: m.doc as TicketDetail['messages'][number]['doc'],
                 createdAt: m.createdAt.toISOString(),
             })),
             triage: row.triage && toTriage(row.triage),
+            reopenedAt: row.ticket.reopenedAt?.toISOString() ?? null,
             latestDraft: draft
                 ? {
                       id: draft.id,

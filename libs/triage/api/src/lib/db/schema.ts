@@ -65,6 +65,8 @@ export const tickets = pgTable(
         status: ticketStatus('status').notNull().default('new'),
         createdAt: createdAt(),
         resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+        /** When an admin last took a resolved ticket back. */
+        reopenedAt: timestamp('reopened_at', { withTimezone: true }),
     },
     (table) => [
         index('tickets_created_at_idx').on(table.createdAt),
@@ -83,6 +85,8 @@ export const ticketMessages = pgTable(
             .notNull()
             .references(() => tickets.id, { onDelete: 'cascade' }),
         author: messageAuthor('author').notNull(),
+        /** Which account replied; null on customers' and earlier messages. */
+        authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
         body: text('body').notNull(),
         /** The formatted reply, as editor JSON. `body` holds its words. */
         doc: jsonb('doc'),

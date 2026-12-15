@@ -7,6 +7,7 @@ import type {
     RefineResponse,
     ReplyRequest,
     DraftEvent,
+    StatsQuery,
     ReviewRequest,
     TicketDetail,
     TicketIds,
@@ -14,6 +15,7 @@ import type {
     TicketListResponse,
     TriageCorrection,
     TriageOverview,
+    TriageStats,
 } from '@opspilot/triage/contracts';
 import { type Observable, Subject, tap } from 'rxjs';
 
@@ -44,6 +46,12 @@ export class TicketsApi {
         return this.http.get<TriageOverview>(`${this.base}/triage/overview`);
     }
 
+    stats(query: StatsQuery): Observable<TriageStats> {
+        return this.http.get<TriageStats>(`${this.base}/stats/triage`, {
+            params: new HttpParams({ fromObject: query }),
+        });
+    }
+
     /** How many AI calls this network has left. Asking does not use one. */
     allowance(): Observable<LlmAllowance> {
         return this.http.get<LlmAllowance>(`${this.base}/llm/allowance`);
@@ -68,6 +76,11 @@ export class TicketsApi {
     /** Removes the labels and approval, so the ticket is new again. */
     reset(id: string): Observable<TicketDetail> {
         return this.write(this.http.delete<TicketDetail>(`${this.url}/${id}/triage`));
+    }
+
+    /** Takes a resolved ticket back to open. Admins only. */
+    reopen(id: string): Observable<TicketDetail> {
+        return this.write(this.http.post<TicketDetail>(`${this.url}/${id}/reopen`, {}));
     }
 
     /** Writes a new reply draft, piece by piece. Unsubscribing stops it. */

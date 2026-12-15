@@ -176,6 +176,7 @@ export class TicketList {
         return error ? errorMessage(error.cause ?? error) : '';
     });
     private readonly workspace = inject(Workspace);
+    private readonly shell = inject(ShellActions);
     protected readonly view = signal(this.lastView());
     /** True once the view has been switched, so the first render does not slide. */
     protected readonly switched = linkedSignal<'list' | 'board', boolean>({
@@ -311,7 +312,17 @@ export class TicketList {
     protected readonly sortOptions = SORT_OPTIONS;
 
     constructor() {
+        // The tab bar asks for a view; the page takes it and marks what it shows.
         effect(() => {
+            const asked = this.shell.askedView();
+            if (!asked) return;
+            untracked(() => {
+                this.view.set(asked);
+                this.shell.askedView.set(null);
+            });
+        });
+        effect(() => {
+            this.shell.shownView.set(this.view());
             this.workspace.view = {
                 shown: this.view(),
                 preferred: this.preferences.settings().view,
@@ -341,7 +352,7 @@ export class TicketList {
             this.tickets.reload();
             this.overview.reload();
         });
-        const shell = inject(ShellActions);
+        const shell = this.shell;
         shell.available.set(true);
         const destroy = inject(DestroyRef);
         destroy.onDestroy(() => shell.available.set(false));
@@ -647,6 +658,10 @@ export class TicketList {
         if (ticket) this.edit({ ticket, key: 'team', value: team }, true);
     }
 
+    protected openDashboard(): void {
+        void this.router.navigate(['/dashboard']);
+    }
+
     protected search(): void {
         if (this.dialog.openDialogs.length) return;
         this.dialog
@@ -688,6 +703,8 @@ export class TicketList {
             case 'settings':
                 void this.router.navigate(['/settings']);
                 return;
+            case 'dashboard':
+                return this.openDashboard();
             case 'theme':
                 return this.theme.toggle();
             case 'tour':

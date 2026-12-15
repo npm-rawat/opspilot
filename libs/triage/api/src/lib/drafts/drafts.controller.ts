@@ -63,9 +63,10 @@ export class DraftsController {
     @HttpCode(200)
     reply(
         @Param('id', new ZodPipe(z.uuid())) id: string,
+        @CurrentUser() user: User,
         @Body(new ZodPipe(ReplyRequest)) reply: ReplyRequest,
     ): Promise<TicketDetail> {
-        return this.drafts.reply(id, reply);
+        return this.drafts.reply(id, user, reply);
     }
 
     @Post('drafts/:id/review')

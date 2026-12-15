@@ -6,7 +6,7 @@
     margin-top: 14px;
     padding: 14px 20px;
     border: 1px solid var(--ops-rim);
-    border-radius: 24px;
+    border-radius: var(--ops-radius);
     background: linear-gradient(135deg, var(--ops-glass), var(--ops-glass-2));
     box-shadow: var(--ops-shadow);
 }
@@ -151,7 +151,7 @@ input {
     button {
         padding: 7px 12px;
         border: 1px solid var(--ops-line);
-        border-radius: 30px;
+        border-radius: var(--ops-radius);
         background: none;
         color: inherit;
         font: inherit;

@@ -1,0 +1,135 @@
+:host {
+    display: block;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ops-line);
+    /* The panels slide in sideways. */
+    overflow-x: clip;
+}
+
+/* Shown again, a panel slides in from the side its tab is on. */
+.panel {
+    animation: from-side 0.28s var(--ops-ios);
+}
+
+.history {
+    --from: -18px;
+}
+
+.replies {
+    --from: 18px;
+}
+
+@keyframes from-side {
+    from {
+        opacity: 0;
+        transform: translateX(var(--from));
+    }
+}
+
+ol {
+    margin: 14px 0 4px 5px;
+    padding: 0 0 0 16px;
+    border-left: 2px solid var(--ops-line);
+    list-style: none;
+    font-size: 13px;
+}
+
+ol li {
+    position: relative;
+    margin-bottom: 10px;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 6px;
+        left: -21px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ops-accent);
+    }
+}
+
+/* One event after the other. */
+.line-in {
+    animation: line-in 0.45s var(--ops-ios) calc(var(--i) * 45ms) backwards;
+}
+
+.line-out {
+    animation: line-out 0.3s var(--ops-ios) forwards;
+}
+
+@keyframes line-in {
+    from {
+        opacity: 0;
+        transform: translateX(-8px);
+    }
+}
+
+@keyframes line-out {
+    to {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+}
+
+ul {
+    display: grid;
+    gap: 12px;
+    margin: 14px 0;
+    padding: 0;
+    list-style: none;
+}
+
+ul li {
+    display: flex;
+    gap: 10px;
+    animation: comment-in 0.35s var(--ops-ios) calc(var(--i, 0) * 60ms) backwards;
+}
+
+@keyframes comment-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+.face {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(160deg, #32ade6, var(--ops-accent));
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.comment {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 4px var(--ops-radius) var(--ops-radius);
+    background: var(--ops-soft);
+    line-height: 1.65;
+
+    p {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+
+    time {
+        font-size: 12px;
+    }
+}
