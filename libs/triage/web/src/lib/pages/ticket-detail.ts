@@ -13,21 +13,20 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { errorMessage, Icon } from '@opspilot/shared/ui';
 import { PRIORITY_RUBRIC, quoteFor, type TicketDetail } from '@opspilot/triage/contracts';
 import { BoardingPass } from '../components/boarding-pass';
-import { DraftPanel } from '../components/draft-panel';
-import { RichEditor } from '../components/rich-editor';
 import { Skeleton } from '../components/skeleton';
+import { TicketActivity } from '../components/ticket-activity';
 import { type Analysis, TriagePanel } from '../components/triage-panel';
 import { TypedText } from '../components/typed-text';
 import { labelText } from '../data/labels';
 import { TicketsApi } from '../data/tickets-api';
 import { Workspace } from '../data/workspace';
 
-/** The messages, with the telling words of the first one marked once triaged. */
+/** What the customer wrote, with the telling words marked once triaged. */
 function conversation(ticket: TicketDetail) {
-    const first = ticket.messages.find((m) => m.author === 'customer');
-    return ticket.messages.map((message) => {
+    const written = ticket.messages.filter((m) => m.author === 'customer');
+    return written.map((message, index) => {
         const quote =
-            message === first &&
+            index === 0 &&
             ticket.triage &&
             quoteFor(message.body, ticket.triage.highlight);
         const at = quote && quote.mark ? message.body.indexOf(quote.mark) : -1;
@@ -49,8 +48,7 @@ function conversation(ticket: TicketDetail) {
         Icon,
         BoardingPass,
         TriagePanel,
-        DraftPanel,
-        RichEditor,
+        TicketActivity,
         TypedText,
     ],
     templateUrl: './ticket-detail.html',

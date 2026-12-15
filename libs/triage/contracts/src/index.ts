@@ -6,6 +6,7 @@ export * from './lib/module-id';
 export * from './lib/overview';
 export * from './lib/quote';
 export * from './lib/rich-text';
+export * from './lib/stats';
 export * from './lib/ticket';
 export * from './lib/ticket-key';
 export * from './lib/triage';

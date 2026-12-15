@@ -7,7 +7,7 @@
 /* Stays just under the top bar while the page scrolls. */
 .back {
     position: sticky;
-    top: 76px;
+    top: 68px;
     z-index: 10;
 
     a {
@@ -35,7 +35,9 @@
 
 h1 {
     margin: 0;
-    font-size: 31px;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.022em;
 }
 
 section {
@@ -111,7 +113,7 @@ input[type='text'] {
     min-width: 200px;
     padding: 8px 14px;
     border: 1px solid var(--ops-line);
-    border-radius: 20px;
+    border-radius: var(--ops-radius);
     background: var(--ops-panel);
     color: var(--ops-text);
     font: inherit;

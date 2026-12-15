@@ -34,7 +34,7 @@
     gap: 8px;
     padding: 13px 6px 11px;
     border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
-    border-radius: 20px;
+    border-radius: var(--ops-radius);
     background: color-mix(in srgb, var(--c) 15%, transparent);
     box-shadow:
         inset 0 1px 0 var(--ops-hi),
@@ -88,43 +88,22 @@
 
 .reset {
     --c: #d93b45;
+}
 
+.reopen {
+    --c: #7c4dd6;
+}
+
+.reset,
+.reopen {
     &.confirm {
         background: var(--c);
         color: #fff;
     }
 }
 
-ol {
-    margin-top: 16px;
-}
-
 .error {
     color: var(--mat-sys-error);
-}
-
-ol {
-    margin: 10px 0 4px 5px;
-    padding: 0 0 0 16px;
-    border-left: 2px solid var(--ops-line);
-    list-style: none;
-    font-size: 13px;
-}
-
-li {
-    position: relative;
-    margin-bottom: 10px;
-
-    &::before {
-        content: '';
-        position: absolute;
-        top: 6px;
-        left: -21px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--ops-accent);
-    }
 }
 
 @media (max-width: 559.98px) {
@@ -135,7 +114,7 @@ li {
 
 /* A value that just arrived pops in, one field after the other. */
 .fields .landed ops-dropdown {
-    border-radius: 30px;
+    border-radius: var(--ops-radius);
     animation: land 0.6s var(--ops-spring) both;
 }
 
@@ -166,17 +145,6 @@ li {
     }
 }
 
-.line-in {
-    animation: line-in 0.45s var(--ops-ios);
-}
-
-@keyframes line-in {
-    from {
-        opacity: 0;
-        transform: translateX(-8px);
-    }
-}
-
 /* On reset the old values sink away before the empty ones pop in. */
 .fields.clearing ops-dropdown {
     animation: clear 0.45s var(--ops-ios) forwards;
@@ -186,16 +154,5 @@ li {
     to {
         opacity: 0.2;
         transform: translateY(8px) scale(0.92);
-    }
-}
-
-.line-out {
-    animation: line-out 0.3s var(--ops-ios) forwards;
-}
-
-@keyframes line-out {
-    to {
-        opacity: 0;
-        transform: translateX(24px);
     }
 }

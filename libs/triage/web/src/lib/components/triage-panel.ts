@@ -9,13 +9,12 @@ import {
     output,
     signal,
 } from '@angular/core';
-import { errorMessage, Icon } from '@opspilot/shared/ui';
+import { errorMessage, Icon, Session } from '@opspilot/shared/ui';
 import { Dropdown } from '@opspilot/shared/ui/dropdown';
 import type { TicketDetail, TriageCorrection } from '@opspilot/triage/contracts';
 import { delay, type Observable, switchMap } from 'rxjs';
-import { LABEL_FIELDS, type LabelKey, valueText } from '../data/labels';
+import { LABEL_FIELDS, type LabelKey } from '../data/labels';
 import { TicketsApi } from '../data/tickets-api';
-import { age } from '../data/time';
 
 /** What the page animates: an AI run, or a reset on its way through. */
 export type Analysis = 'running' | 'done' | 'failed' | 'clearing' | 'cleared';
@@ -24,32 +23,7 @@ export type Analysis = 'running' | 'done' | 'failed' | 'clearing' | 'cleared';
 const CLEAR_MS = 450;
 
 type Choices = Partial<Record<LabelKey, string>>;
-type Action = 'classify' | 'save' | 'approve' | 'reset';
-
-/** What has happened to a ticket, oldest first. */
-function history({ createdAt, triage }: TicketDetail): string[] {
-    const lines = [`Received ${age(createdAt)} ago`];
-    if (!triage) return lines;
-    lines.push(
-        triage.confidence === null
-            ? 'Labelled without the AI'
-            : `AI labelled it with ${Math.round(triage.confidence * 100)}% confidence`,
-    );
-    for (const { key, name } of LABEL_FIELDS) {
-        const change = triage.overrides?.[key];
-        if (change) {
-            lines.push(
-                `Agent changed ${name.toLowerCase()}: ${valueText(key, change.from)} → ${valueText(key, change.to)}`,
-            );
-        }
-    }
-    if (triage.approvedBy) {
-        lines.push(
-            `Approved by ${triage.approvedBy === 'autopilot' ? 'autopilot' : 'an agent'}`,
-        );
-    }
-    return lines;
-}
+type Action = 'classify' | 'save' | 'approve' | 'reset' | 'reopen';
 
 /** Asks the model for labels, lets an agent correct or approve them. */
 @Component({
@@ -61,6 +35,7 @@ function history({ createdAt, triage }: TicketDetail): string[] {
 })
 export class TriagePanel {
     private readonly api = inject(TicketsApi);
+    private readonly session = inject(Session);
     private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
     readonly ticket = input.required<TicketDetail>();
@@ -72,13 +47,14 @@ export class TriagePanel {
     readonly analysis = output<Analysis>();
 
     protected readonly fields = LABEL_FIELDS;
+    /** Only an admin can take a resolved ticket back. */
+    protected readonly admin = computed(() => this.session.user()?.role === 'admin');
     protected readonly busy = signal<Action | null>(null);
     /** Fields that just took a value, so they can show it landing. */
     protected readonly landed = signal<ReadonlySet<LabelKey>>(new Set());
-    /** True after a first tap on Reset, which a second one confirms. */
+    /** True after a first tap on Reset or Reopen, which a second one confirms. */
     protected readonly confirming = signal(false);
     protected readonly error = signal('');
-    protected readonly history = computed(() => history(this.ticket()));
     /** What the form shows: the saved labels until the agent picks something else. */
     protected readonly choices = linkedSignal<Choices>(() => {
         const triage = this.ticket().triage;
@@ -131,16 +107,27 @@ export class TriagePanel {
 
     /** Losing labels takes two taps. */
     protected reset(): void {
-        if (!this.confirming()) {
-            this.confirming.set(true);
-            this.later(() => this.confirming.set(false), 4000);
-            return;
-        }
-        this.confirming.set(false);
+        if (!this.confirmed()) return;
         this.analysis.emit('clearing');
         const request = this.api.reset(this.ticket().id);
         const moving = document.documentElement.dataset['motion'] !== 'off';
         this.run('reset', moving ? request.pipe(delay(CLEAR_MS)) : request);
+    }
+
+    /** Reopening takes two taps too. */
+    protected reopen(): void {
+        if (!this.confirmed()) return;
+        this.run('reopen', this.api.reopen(this.ticket().id));
+    }
+
+    private confirmed(): boolean {
+        if (this.confirming()) {
+            this.confirming.set(false);
+            return true;
+        }
+        this.confirming.set(true);
+        this.later(() => this.confirming.set(false), 4000);
+        return false;
     }
 
     private land(keys: readonly LabelKey[]): void {

@@ -219,7 +219,7 @@ function waiting({ runway }: TriageOverview) {
 
         dl div {
             padding: 10px 14px;
-            border-radius: 18px;
+            border-radius: var(--ops-radius);
             background: var(--ops-soft);
         }
 
@@ -241,7 +241,7 @@ function waiting({ runway }: TriageOverview) {
             width: 100%;
             margin: 0 0 4px;
             padding: 8px 10px;
-            border-radius: 14px;
+            border-radius: var(--ops-radius);
             background: none;
             text-align: left;
         }
@@ -276,7 +276,7 @@ function waiting({ runway }: TriageOverview) {
 
         .tag {
             padding: 2px 8px;
-            border-radius: 20px;
+            border-radius: var(--ops-radius);
             background: color-mix(in srgb, var(--c) 22%, transparent);
             font: var(--mat-sys-label-medium);
             text-align: center;

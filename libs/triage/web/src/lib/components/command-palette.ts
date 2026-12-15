@@ -12,7 +12,15 @@ import { TicketListQuery, ticketKey, ticketNumber } from '@opspilot/triage/contr
 import { of } from 'rxjs';
 import { TicketsApi } from '../data/tickets-api';
 
-type Action = 'board' | 'list' | 'theme' | 'engage' | 'label' | 'tour' | 'settings';
+type Action =
+    | 'board'
+    | 'list'
+    | 'theme'
+    | 'engage'
+    | 'label'
+    | 'tour'
+    | 'settings'
+    | 'dashboard';
 
 export type Command =
     | { action: Action }
@@ -24,6 +32,7 @@ const ACTIONS: readonly { action: Action; icon: IconName; name: string }[] = [
     { action: 'label', icon: 'spark', name: 'Triage the newest unlabelled tickets' },
     { action: 'board', icon: 'board', name: 'Open team board' },
     { action: 'list', icon: 'list', name: 'Show ticket list' },
+    { action: 'dashboard', icon: 'chart', name: 'Open dashboard' },
     { action: 'theme', icon: 'moon', name: 'Switch light or dark' },
     { action: 'tour', icon: 'help', name: 'Take the tour' },
     { action: 'settings', icon: 'gear', name: 'Open settings' },
@@ -116,7 +125,7 @@ const ACTIONS: readonly { action: Action; icon: IconName; name: string }[] = [
             width: 100%;
             padding: 9px 14px;
             border: 0;
-            border-radius: 14px;
+            border-radius: var(--ops-radius);
             background: none;
             color: inherit;
             font-size: 14px;

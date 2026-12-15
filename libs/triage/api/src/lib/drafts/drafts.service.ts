@@ -56,10 +56,13 @@ type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 async function sendReply(
     tx: Tx,
     ticketId: string,
+    authorId: string,
     body: string,
     doc: ReplyRequest['doc'] | null,
 ): Promise<void> {
-    await tx.insert(ticketMessages).values({ ticketId, author: 'agent', body, doc });
+    await tx
+        .insert(ticketMessages)
+        .values({ ticketId, author: 'agent', authorId, body, doc });
     await tx
         .update(tickets)
         .set({ status: 'resolved', resolvedAt: new Date() })
@@ -236,7 +239,11 @@ export class DraftsService {
     }
 
     /** A reply written by the agent, with no draft behind it. */
-    async reply(ticketId: string, reply: ReplyRequest): Promise<TicketDetail> {
+    async reply(
+        ticketId: string,
+        user: User,
+        reply: ReplyRequest,
+    ): Promise<TicketDetail> {
         await this.db.transaction(async (tx) => {
             const [ticket] = await tx
                 .select({ status: tickets.status })
@@ -247,7 +254,8 @@ export class DraftsService {
             if (ticket.status === 'resolved') throw resolved();
             const doc = reply.doc ?? null;
             await keepOnly(tx, ticketId, doc ? attachmentIds(doc) : []);
-            await sendReply(tx, ticketId, (doc && docText(doc)) || reply.body, doc);
+            const body = (doc && docText(doc)) || reply.body;
+            await sendReply(tx, ticketId, user.id, body, doc);
         });
         return this.tickets.detail(ticketId);
     }
@@ -322,7 +330,9 @@ export class DraftsService {
             await tx.update(drafts).set({ status }).where(eq(drafts.id, draftId));
             // Uploads the reply does not show are not kept.
             await keepOnly(tx, ticketId, doc ? attachmentIds(doc) : []);
-            if (finalBody !== null) await sendReply(tx, ticketId, finalBody, doc);
+            if (finalBody !== null) {
+                await sendReply(tx, ticketId, user.id, finalBody, doc);
+            }
             return ticketId;
         });
         return this.tickets.detail(ticketId);

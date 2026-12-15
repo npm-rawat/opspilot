@@ -84,7 +84,7 @@ const STEPS = [
             width: min(420px, calc(100% - 24px));
             padding: 16px 18px;
             border: 1px solid var(--ops-line);
-            border-radius: 28px;
+            border-radius: var(--ops-radius);
             background: var(--ops-panel);
             box-shadow: var(--ops-shadow);
             animation: rise 0.22s var(--ops-spring);
@@ -175,6 +175,10 @@ export class Tour {
         this.spotted?.classList.remove('ops-spot');
         this.spotted = this.document.querySelector(`[data-tour="${this.step().target}"]`);
         this.spotted?.classList.add('ops-spot');
-        this.spotted?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        this.spotted?.scrollIntoView?.({
+            block: 'center',
+            behavior:
+                document.documentElement.dataset['motion'] === 'off' ? 'auto' : 'smooth',
+        });
     }
 }

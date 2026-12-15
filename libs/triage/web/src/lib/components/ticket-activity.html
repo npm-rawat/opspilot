@@ -1,0 +1,56 @@
+<ops-segmented
+    label="Ticket activity"
+    [options]="tabs()"
+    [value]="tab()"
+    (pick)="show($event)"
+/>
+
+<div class="panel history" [hidden]="tab() !== 'history'">
+    <ol aria-label="History">
+        @for (event of history(); track event.key) {
+        <li
+            [style.--i]="$index < 6 ? $index : 6"
+            animate.enter="line-in"
+            animate.leave="line-out"
+        >
+            {{ event.text }}
+        </li>
+        }
+    </ol>
+</div>
+
+<!-- Hidden rather than removed, so typed text and a running draft survive. -->
+<div class="panel replies" [hidden]="tab() !== 'replies'">
+    <ul aria-label="Replies">
+        @for (reply of replies(); track reply.id) {
+        <li [style.--i]="$index < 6 ? $index : 6">
+            <span class="face" aria-hidden="true">{{ reply.initials }}</span>
+            <div class="comment">
+                <header>
+                    <b>{{ reply.name }}</b>
+                    <time
+                        class="ops-muted"
+                        [attr.datetime]="reply.createdAt"
+                        [title]="reply.at"
+                    >
+                        {{ reply.age }} ago
+                    </time>
+                </header>
+                @if (reply.doc) {
+                <ops-rich-editor [content]="reply.doc" [editable]="false" label="Reply" />
+                } @else {
+                <p>{{ reply.body }}</p>
+                }
+            </div>
+        </li>
+        } @empty {
+        <li class="none ops-muted">No replies yet.</li>
+        }
+    </ul>
+
+    <ops-draft-panel
+        [ticket]="ticket()"
+        (changed)="changed.emit($event)"
+        (stale)="stale.emit()"
+    />
+</div>

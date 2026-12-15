@@ -1,13 +1,10 @@
 :host {
     display: block;
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid var(--ops-line);
 }
 
-h2 {
-    margin: 0 0 10px;
-    font-size: 15px;
+/* Comes back when a ticket is reopened, or the AI has finished writing. */
+.compose {
+    animation: draft-in 0.3s var(--ops-ios);
 }
 
 .writing {
@@ -17,7 +14,7 @@ h2 {
     margin: 0;
     padding: 14px 16px;
     border: 1px solid var(--ops-line);
-    border-radius: 18px;
+    border-radius: var(--ops-radius);
     background: var(--ops-soft);
     line-height: 1.65;
     overflow-wrap: anywhere;

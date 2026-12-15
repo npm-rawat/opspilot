@@ -121,7 +121,7 @@ const SIZES = ['10', '20', '50', '100'].map((n) => ({ value: n, text: n }));
             align-items: center;
             gap: 8px;
             min-height: 42px;
-            border-radius: 40px;
+            border-radius: var(--ops-radius);
         }
 
         .count {
@@ -156,7 +156,7 @@ const SIZES = ['10', '20', '50', '100'].map((n) => ({ value: n, text: n }));
             display: flex;
             align-items: center;
             padding: 4px;
-            border-radius: 40px;
+            border-radius: var(--ops-radius);
         }
 
         .open button {
@@ -209,7 +209,7 @@ const SIZES = ['10', '20', '50', '100'].map((n) => ({ value: n, text: n }));
             align-items: center;
             gap: 2px;
             padding: 4px;
-            border-radius: 40px;
+            border-radius: var(--ops-radius);
         }
 
         button {
@@ -219,7 +219,7 @@ const SIZES = ['10', '20', '50', '100'].map((n) => ({ value: n, text: n }));
             height: 34px;
             padding: 0 6px;
             border: 0;
-            border-radius: 20px;
+            border-radius: var(--ops-radius);
             background: none;
             color: inherit;
             font: var(--mat-sys-label-large);

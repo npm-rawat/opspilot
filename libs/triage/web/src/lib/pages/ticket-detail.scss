@@ -17,12 +17,8 @@
     overflow: auto;
     padding: 20px 22px;
     border: 1px solid var(--ops-rim);
-    border-radius: 34px;
-    background: linear-gradient(
-        160deg,
-        color-mix(in srgb, var(--ops-panel) 97%, #ff7ab6),
-        color-mix(in srgb, var(--ops-panel) 95%, #4fc3ff)
-    );
+    border-radius: var(--ops-radius);
+    background: var(--ops-bg);
     box-shadow: 0 30px 80px #0006;
     animation: pop-in 0.25s var(--ops-ios);
 }
@@ -83,6 +79,7 @@
     width: 36px;
     height: 36px;
     padding: 0;
+    background: var(--ops-panel);
 }
 
 ops-skeleton {
@@ -98,7 +95,7 @@ ops-skeleton {
     grid-template-columns: minmax(0, 1fr) 150px;
     gap: 16px;
     padding: 15px;
-    border-radius: 22px;
+    border-radius: var(--ops-radius);
     background: var(--ops-soft);
     line-height: 1.75;
 }
@@ -138,17 +135,49 @@ mark {
     }
 }
 
+/* An iOS sheet: from the bottom edge, with a grab handle. */
 @media (max-width: 699.98px) {
     .sheet {
-        inset: 10px 0;
-        width: calc(100% - 12px);
-        padding: 16px 14px;
-        border-radius: 28px;
+        inset: 36px 0 0;
+        width: 100%;
+        padding: 18px 14px calc(20px + env(safe-area-inset-bottom));
+        border: 0;
+        border-radius: 24px 24px 0 0;
+        animation: sheet-up 0.4s var(--ops-ios);
+    }
+
+    :host:not(.full) .sheet::before {
+        content: '';
+        position: absolute;
+        top: 7px;
+        left: 50%;
+        width: 36px;
+        height: 5px;
+        border-radius: 5px;
+        background: var(--ops-muted);
+        opacity: 0.4;
+        translate: -50% 0;
+    }
+
+    :host(.closing) .sheet {
+        animation: sheet-down 0.22s ease-in forwards;
     }
 
     .close {
-        top: 22px;
-        right: 22px;
+        top: 28px;
+        right: 26px;
+    }
+}
+
+@keyframes sheet-up {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes sheet-down {
+    to {
+        transform: translateY(100%);
     }
 }
 
@@ -254,7 +283,7 @@ mark {
 /* The ticket's own page: no panel, no scrim, the page scrolls. */
 /* The editor's toolbar sticks below the app bar. */
 :host(.full) {
-    --ops-editor-top: 76px;
+    --ops-editor-top: 62px;
 }
 
 :host(.full) .sheet {

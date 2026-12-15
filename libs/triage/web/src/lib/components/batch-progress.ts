@@ -63,7 +63,7 @@ export interface Batch {
             box-sizing: border-box;
             width: min(380px, calc(100vw - 24px));
             padding: 12px 16px;
-            border-radius: 22px;
+            border-radius: var(--ops-radius);
             background: var(--ops-panel);
             font-size: 14px;
         }

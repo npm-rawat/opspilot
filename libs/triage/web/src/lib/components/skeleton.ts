@@ -103,7 +103,7 @@ const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
 
         .block {
             height: 100px;
-            border-radius: 18px;
+            border-radius: var(--ops-radius);
         }
 
         .row {
@@ -159,13 +159,13 @@ const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
 
         .tile {
             height: 78px;
-            border-radius: 18px;
+            border-radius: var(--ops-radius);
         }
 
         .quote {
             height: 130px;
             margin: 6px 0 16px;
-            border-radius: 22px;
+            border-radius: var(--ops-radius);
         }
 
         .fields {

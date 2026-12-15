@@ -6,6 +6,8 @@ import { AttachmentsController } from './drafts/attachments.controller';
 import { AttachmentsService } from './drafts/attachments.service';
 import { DraftsController } from './drafts/drafts.controller';
 import { DraftsService } from './drafts/drafts.service';
+import { StatsController } from './stats/stats.controller';
+import { StatsService } from './stats/stats.service';
 import { TicketsController } from './tickets/tickets.controller';
 import { TicketsService } from './tickets/tickets.service';
 import { TriageController } from './triage/triage.controller';
@@ -20,6 +22,7 @@ import { TriageService } from './triage/triage.service';
         DraftsController,
         AutopilotController,
         AttachmentsController,
+        StatsController,
     ],
     providers: [
         TicketsService,
@@ -27,6 +30,7 @@ import { TriageService } from './triage/triage.service';
         DraftsService,
         AttachmentsService,
         AutopilotService,
+        StatsService,
     ],
 })
 export class TriageApiModule {}

@@ -15,7 +15,7 @@
 mat-card {
     background: var(--ops-glass);
     border-color: var(--ops-rim);
-    border-radius: 28px;
+    border-radius: var(--ops-radius);
 }
 
 .modules {

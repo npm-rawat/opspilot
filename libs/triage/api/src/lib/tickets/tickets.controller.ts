@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { RequireRole, ZodPipe } from '@opspilot/shared/api-core';
 import {
     type TicketDetail,
@@ -33,5 +33,12 @@ export class TicketsController {
         const number = ticketNumber(ref);
         const id = number === null ? ref : await this.tickets.idOf(number);
         return this.tickets.detail(id);
+    }
+
+    @Post(':id/reopen')
+    @RequireRole('admin')
+    @HttpCode(200)
+    reopen(@Param('id', new ZodPipe(z.uuid())) id: string): Promise<TicketDetail> {
+        return this.tickets.reopen(id);
     }
 }

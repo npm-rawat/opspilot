@@ -56,6 +56,7 @@
     <button
         type="button"
         class="tile reset"
+        animate.enter="pop-in"
         [disabled]="busy() !== null"
         [class.confirm]="confirming()"
         (click)="reset()"
@@ -63,15 +64,21 @@
         <span class="badge"><ops-icon name="reset" /></span>
         {{ confirming() ? 'Tap again to reset' : 'Reset ticket' }}
     </button>
+    } @if (ticket().status === 'resolved' && admin()) {
+    <button
+        type="button"
+        class="tile reopen"
+        animate.enter="pop-in"
+        [disabled]="busy() !== null"
+        [class.confirm]="confirming()"
+        (click)="reopen()"
+    >
+        <span class="badge"><ops-icon name="undo" /></span>
+        {{ confirming() ? 'Tap again to reopen' : 'Reopen ticket' }}
+    </button>
     }
 </div>
 
 @if (error()) {
 <p class="error" role="alert">{{ error() }}</p>
 }
-
-<ol aria-label="History">
-    @for (line of history(); track line) {
-    <li animate.enter="line-in" animate.leave="line-out">{{ line }}</li>
-    }
-</ol>

@@ -1,0 +1,197 @@
+<header>
+    <a class="ops-btn round" routerLink="/triage" aria-label="Back to tickets">
+        <ops-icon name="back" />
+    </a>
+    <div class="title">
+        <h1>Dashboard</h1>
+        <p class="ops-muted">
+            @if (data(); as s) { {{ dayText(s.from) }} – {{ dayText(s.to) }} · days in UTC
+            · synthetic data } @else { Triage at a glance }
+        </p>
+    </div>
+    <ops-segmented
+        label="Date range"
+        [options]="ranges"
+        [value]="range()"
+        (pick)="setRange($event)"
+    />
+</header>
+
+@if (error()) {
+<div class="card ops-glass" role="alert">
+    <p>{{ error() }}</p>
+    <button class="ops-btn" type="button" (click)="stats.reload()">Try again</button>
+</div>
+} @else if (data()) { @if (data(); as s) {
+<dl class="tiles">
+    @for (tile of tiles(); track tile.name) {
+    <div class="card ops-glass">
+        <dt>{{ tile.name }}</dt>
+        <dd>{{ tile.value }}</dd>
+        <dd class="ops-muted">{{ tile.note }}</dd>
+    </div>
+    }
+</dl>
+
+<div class="grid">
+    <section class="card ops-glass wide">
+        <h2>Tickets per day</h2>
+        <ops-chart
+            class="tall"
+            label="Line chart of tickets arrived and resolved per day"
+            [config]="volume()!"
+        />
+        <details>
+            <summary>Show as a table</summary>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Day</th>
+                            <th>Arrived</th>
+                            <th>Resolved</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (day of s.volume; track day.date) {
+                        <tr>
+                            <td>{{ dayText(day.date) }}</td>
+                            <td>{{ day.created }}</td>
+                            <td>{{ day.resolved }}</td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </section>
+
+    <section class="card ops-glass">
+        <h2>By category</h2>
+        <ops-chart
+            class="tall"
+            label="Bar chart of tickets by category"
+            [config]="categoryChart()"
+        />
+        <ul class="sr-only">
+            @for (c of categories(); track c.name) {
+            <li>{{ c.name }}: {{ c.count }}</li>
+            }
+        </ul>
+    </section>
+
+    <section class="card ops-glass">
+        <h2>By priority</h2>
+        <ops-chart
+            class="tall"
+            label="Bar chart of tickets by priority"
+            [config]="priorityChart()"
+        />
+        <ul class="sr-only">
+            @for (p of priorities(); track p.key) {
+            <li>{{ p.name }}: {{ p.count }}</li>
+            }
+        </ul>
+    </section>
+
+    <section class="card ops-glass">
+        <h2>Reply drafts</h2>
+        @if (reviews().total) {
+        <p class="ops-muted">
+            {{ reviews().total }} AI drafts reviewed. @if (reviews().edited !== null) {
+            Edits changed {{ reviews().edited }}% of a draft on average. }
+        </p>
+        <div class="split" aria-hidden="true">
+            @for (part of reviews().parts; track part.name) { @if (part.count) {
+            <span [style.flex-grow]="part.count" [style.background]="part.color"></span>
+            } }
+        </div>
+        <ul class="key">
+            @for (part of reviews().parts; track part.name) {
+            <li>
+                <i [style.background]="part.color"></i>
+                {{ part.name }}
+                <b>{{ part.count }}</b>
+                <span class="ops-muted">{{ part.share }}%</span>
+            </li>
+            }
+        </ul>
+        } @else {
+        <p class="ops-muted empty">
+            No drafts sent in this range. Open a ticket, draft a reply with AI and send
+            it.
+        </p>
+        }
+    </section>
+
+    <section class="card ops-glass">
+        <h2>Labels agents corrected</h2>
+        @if (s.overrides.suggested) {
+        <ul class="meters">
+            @for (row of corrections(); track row.name) {
+            <li>
+                <span>{{ row.name }}</span>
+                <span class="meter" aria-hidden="true">
+                    <span [style.width.%]="row.width"></span>
+                </span>
+                <b>{{ row.count }}</b>
+            </li>
+            }
+        </ul>
+        } @else {
+        <p class="ops-muted empty">
+            No AI suggestions in this range. Seeded labels are not a model's, so they are
+            not counted.
+        </p>
+        }
+    </section>
+
+    <section class="card ops-glass wide">
+        <h2>AI calls</h2>
+        @if (tasks().length) {
+        <p class="ops-muted">
+            {{ s.llm.inputTokens | number }} tokens in, {{ s.llm.outputTokens | number }}
+            out. Times are for calls that succeeded.
+        </p>
+        <div class="scroll" tabindex="0" role="region" aria-label="AI calls by task">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Calls</th>
+                        <th>Failed</th>
+                        <th>Fallback</th>
+                        <th>Tokens in</th>
+                        <th>Tokens out</th>
+                        <th>p50</th>
+                        <th>p95</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (row of tasks(); track row.name) {
+                    <tr>
+                        <td>{{ row.name }}</td>
+                        <td>{{ row.calls }}</td>
+                        <td>{{ row.failed }}</td>
+                        <td>{{ row.fallbacks }}</td>
+                        <td>{{ row.inputTokens | number }}</td>
+                        <td>{{ row.outputTokens | number }}</td>
+                        <td>{{ duration(row.latencyP50Ms) }}</td>
+                        <td>{{ duration(row.latencyP95Ms) }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        } @else {
+        <p class="ops-muted empty">No AI calls in this range.</p>
+        }
+    </section>
+</div>
+} } @else {
+<div class="grid" aria-busy="true" aria-label="Loading">
+    <div class="card ops-glass wide"><span class="ops-skel block"></span></div>
+    <div class="card ops-glass"><span class="ops-skel block"></span></div>
+    <div class="card ops-glass"><span class="ops-skel block"></span></div>
+</div>
+}

@@ -6,6 +6,7 @@ import {
     CdkDropListGroup,
     moveItemInArray,
 } from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -15,9 +16,10 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Team, TEAM_NAMES, type TicketListItem } from '@opspilot/triage/contracts';
-import { TEAM_COLORS } from '../data/labels';
+import { labelText, PRIORITY_LOOKS, TEAM_COLORS } from '../data/labels';
 import { age } from '../data/time';
 import { ConfidenceRing } from './confidence-ring';
 import { pickedState, SelectBox } from './select-box';
@@ -34,13 +36,15 @@ export interface TeamMove {
         CdkDrag,
         CdkDropList,
         CdkDropListGroup,
+        CdkScrollable,
+        MatIconModule,
         RouterLink,
         ConfidenceRing,
         SelectBox,
     ],
     template: `
         @if (tickets().length) {
-            <div class="all ops-glass">
+            <div class="ops-select-all ops-glass">
                 <ops-select-box
                     [checked]="all()"
                     [label]="
@@ -59,7 +63,8 @@ export interface TeamMove {
                 </span>
             </div>
         }
-        <div class="board" cdkDropListGroup>
+        <!-- Scrolls by itself while a card is held near either end. -->
+        <div class="board" cdkDropListGroup cdkScrollable>
             @for (column of columns(); track column.name) {
                 <section
                     cdkDropList
@@ -73,7 +78,7 @@ export interface TeamMove {
                     </h3>
                     @for (ticket of column.tickets; track ticket.id) {
                         <div
-                            class="card ops-glass ops-light"
+                            class="card"
                             cdkDrag
                             [cdkDragStartDelay]="delay"
                             [animate.enter]="ticket.id === dropped() ? '' : 'card-in'"
@@ -84,58 +89,98 @@ export interface TeamMove {
                             [class.picked]="selected().has(ticket.id)"
                             [class.zapped]="triaged().has(ticket.id)"
                         >
-                            @if (triaged().has(ticket.id)) {
-                                <span class="ops-zap" aria-hidden="true"></span>
-                            }
-                            <ops-select-box
-                                [checked]="selected().has(ticket.id) ? 'true' : 'false'"
-                                [label]="'Select ' + ticket.subject"
-                                [blocked]="
-                                    selected().size >= limit() &&
-                                    !selected().has(ticket.id)
-                                "
-                                (flip)="toggled.emit(ticket.id)"
-                            />
-                            <a
-                                class="key"
-                                [routerLink]="['browse', ticketKey(ticket.number)]"
-                                queryParamsHandling="preserve"
-                                title="Open as a full page"
-                            >
-                                {{ ticketKey(ticket.number) }}
-                            </a>
-                            <!-- Stretched over the card: the dialog opens anywhere. -->
-                            <a
-                                class="open"
-                                [routerLink]="['tickets', ticket.id]"
-                                queryParamsHandling="preserve"
-                            >
-                                <b>{{ ticket.subject }}</b>
-                                @if (lens() && ticket.triage && ticket.quote; as quote) {
-                                    <span class="ops-peek">
-                                        <span>
-                                            <span class="words">
-                                                “
-                                                @if (quote.mark) {
-                                                    <mark>{{ quote.mark }}</mark
-                                                    >{{ quote.after }}
-                                                } @else {
-                                                    {{ quote.before }}
-                                                }
-                                                ”
+                            <div class="face ops-glass ops-light">
+                                @if (triaged().has(ticket.id)) {
+                                    <span class="ops-zap" aria-hidden="true"></span>
+                                }
+                                <ops-select-box
+                                    [checked]="
+                                        selected().has(ticket.id) ? 'true' : 'false'
+                                    "
+                                    [label]="'Select ' + ticket.subject"
+                                    [blocked]="
+                                        selected().size >= limit() &&
+                                        !selected().has(ticket.id)
+                                    "
+                                    (flip)="toggled.emit(ticket.id)"
+                                />
+                                <a
+                                    class="key"
+                                    [routerLink]="['browse', ticketKey(ticket.number)]"
+                                    queryParamsHandling="preserve"
+                                    title="Open as a full page"
+                                >
+                                    {{ ticketKey(ticket.number) }}
+                                </a>
+                                <!-- Stretched over the card: the dialog opens anywhere. -->
+                                <a
+                                    class="open"
+                                    [routerLink]="['tickets', ticket.id]"
+                                    queryParamsHandling="preserve"
+                                >
+                                    <b>{{ ticket.subject }}</b>
+                                    @if (
+                                        lens() && ticket.triage && ticket.quote;
+                                        as quote
+                                    ) {
+                                        <span class="ops-peek">
+                                            <span>
+                                                <span class="words">
+                                                    “
+                                                    @if (quote.mark) {
+                                                        <mark>{{ quote.mark }}</mark
+                                                        >{{ quote.after }}
+                                                    } @else {
+                                                        {{ quote.before }}
+                                                    }
+                                                    ”
+                                                </span>
                                             </span>
                                         </span>
+                                    }
+                                </a>
+                                <span class="who">
+                                    <ops-confidence-ring
+                                        [priority]="ticket.triage?.priority ?? null"
+                                        [confidence]="ticket.triage?.confidence ?? null"
+                                    />
+                                    <span class="name">
+                                        <span>
+                                            {{ ticket.customer.name.split(' ')[0] }}
+                                        </span>
+                                        <small>{{ age(ticket.createdAt) }}</small>
                                     </span>
-                                }
-                            </a>
-                            <span class="who">
-                                <ops-confidence-ring
-                                    [priority]="ticket.triage?.priority ?? null"
-                                    [confidence]="ticket.triage?.confidence ?? null"
-                                />
-                                {{ ticket.customer.name.split(' ')[0] }} ·
-                                {{ age(ticket.createdAt) }}
-                            </span>
+                                    @if (ticket.status === 'resolved') {
+                                        <span
+                                            class="mark done"
+                                            role="img"
+                                            tabindex="0"
+                                            aria-label="Resolved"
+                                            data-tip="Resolved"
+                                        >
+                                            <mat-icon aria-hidden="true">
+                                                check_circle
+                                            </mat-icon>
+                                        </span>
+                                    }
+                                    @if (ticket.triage; as triage) {
+                                        @let tip =
+                                            labelText(triage.priority) + ' priority';
+                                        <span
+                                            class="mark"
+                                            role="img"
+                                            tabindex="0"
+                                            [style.color]="looks[triage.priority].color"
+                                            [attr.aria-label]="tip"
+                                            [attr.data-tip]="tip"
+                                        >
+                                            <mat-icon aria-hidden="true">
+                                                {{ looks[triage.priority].icon }}
+                                            </mat-icon>
+                                        </span>
+                                    }
+                                </span>
+                            </div>
                         </div>
                     }
                 </section>
@@ -143,30 +188,11 @@ export interface TeamMove {
         </div>
     `,
     styles: `
-        .all {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-            padding: 8px 16px 8px 10px;
-            color: var(--ops-muted);
-            font-size: 13px;
-
-            span {
-                cursor: pointer;
-            }
-        }
-
-        .card ops-select-box {
+        .face ops-select-box {
             position: absolute;
             top: 10px;
             right: 10px;
             z-index: 1;
-        }
-
-        section .card.ops-glass.picked {
-            border-color: var(--ops-accent);
-            background: var(--ops-tint);
         }
 
         .board {
@@ -178,24 +204,36 @@ export interface TeamMove {
             padding-bottom: 8px;
         }
 
+        /* Phones: one wide column at a time, with the next one peeking in. */
+        @media (max-width: 599.98px) {
+            .board {
+                grid-auto-columns: 80%;
+                scroll-snap-type: x proximity;
+            }
+
+            section {
+                scroll-snap-align: start;
+            }
+        }
+
         section {
             display: flex;
             flex-direction: column;
             gap: 8px;
             min-height: 260px;
-            padding: 10px;
+            padding: 8px;
             border: 2px dashed transparent;
-            border-radius: 30px;
-            background: var(--ops-glass-2);
+            border-radius: 16px;
+            background: light-dark(#e6e6ec, #1c1c1e);
             transition:
                 border-color 0.2s ease,
                 background-color 0.2s ease;
         }
 
-        section.cdk-drop-list-receiving,
+        /* Only the column the card is over lights up. */
         section.cdk-drop-list-dragging {
-            border-color: var(--ops-accent);
-            background: var(--ops-tint);
+            border-color: color-mix(in srgb, var(--ops-accent) 55%, transparent);
+            background: light-dark(#dce8fb, #14233b);
         }
 
         h3 {
@@ -217,14 +255,28 @@ export interface TeamMove {
         }
 
         .card {
+            border-radius: var(--ops-radius);
+            cursor: grab;
+        }
+
+        .face {
+            position: relative;
             display: grid;
             gap: 8px;
+            box-sizing: border-box;
             padding: 12px;
-            border-radius: 22px;
             font-size: 13px;
             line-height: 1.4;
             overflow-wrap: anywhere;
-            cursor: grab;
+        }
+
+        .face.ops-glass {
+            background: light-dark(#ffffff, #2c2c2e);
+        }
+
+        .picked .face.ops-glass {
+            border-color: var(--ops-accent);
+            background: var(--ops-tint);
         }
 
         a {
@@ -256,22 +308,82 @@ export interface TeamMove {
             display: block;
         }
 
-        /*
-         * No drop shadow: the board scrolls sideways, so it would be cut off at
-         * the board's edge and show as a dark rectangle.
-         */
-        section .card.ops-glass:not(.cdk-drag-preview, .cdk-drag-placeholder) {
-            box-shadow:
-                inset 1px 1px 1px var(--ops-hi),
-                inset -1px -1px 1px var(--ops-rim);
-        }
-
         .who {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 5px;
             color: var(--ops-muted);
             font-size: 12px;
+        }
+
+        /* Name over age: there is no room for both beside the symbols. */
+        .name {
+            flex: 1;
+            display: grid;
+            min-width: 0;
+            line-height: 1.25;
+
+            span {
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+        }
+
+        /* A symbol above the stretched link, so hovering it names it. */
+        .mark {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex: none;
+            border-radius: 50%;
+
+            mat-icon {
+                width: 22px;
+                height: 22px;
+                font-size: 22px;
+            }
+        }
+
+        /* Anchored on the right, so the last column does not cut it off. */
+        .mark::after {
+            content: attr(data-tip);
+            position: absolute;
+            right: -4px;
+            bottom: calc(100% + 6px);
+            padding: 4px 10px;
+            border: 1px solid var(--ops-line);
+            border-radius: 10px;
+            background: var(--ops-panel);
+            box-shadow: 0 8px 24px #0004;
+            color: var(--ops-text);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            translate: 0 4px;
+            transition:
+                opacity 0.15s var(--ops-ios),
+                translate 0.18s var(--ops-spring);
+        }
+
+        .mark:hover::after,
+        .mark:focus-visible::after {
+            opacity: 1;
+            translate: 0 0;
+        }
+
+        .done {
+            color: light-dark(#1f9d4d, #4ade80);
+            animation: stamp 0.3s var(--ops-spring) backwards;
+        }
+
+        @keyframes stamp {
+            from {
+                opacity: 0;
+                scale: 1.6;
+            }
         }
 
         ops-confidence-ring {
@@ -281,48 +393,75 @@ export interface TeamMove {
             font-size: 10px;
         }
 
-        /* The card in the hand lifts and tilts a little. */
+        /*
+         * The preview only follows the pointer. Its face does the lifting: scale on
+         * the preview itself would multiply the offset CDK moves it by.
+         */
         .cdk-drag-preview {
-            box-shadow: 0 18px 40px #0006;
-            background: var(--ops-panel);
+            box-sizing: border-box;
+            overflow: visible;
+            padding: 0;
+            border: 0;
+            background: none;
             cursor: grabbing;
-            animation: lift 0.2s var(--ops-ios) forwards;
         }
 
-        /* Where it will land. */
-        .cdk-drag-placeholder {
-            border: 2px dashed var(--ops-accent);
-            background: var(--ops-tint);
+        .cdk-drag-preview .face {
+            height: 100%;
+            box-shadow:
+                0 24px 48px #00000047,
+                0 4px 12px #00000024;
+            transform: scale(1.05) rotate(1.5deg);
+            animation: lift 0.28s var(--ops-spring) backwards;
+        }
+
+        @keyframes lift {
+            from {
+                box-shadow: var(--ops-shadow);
+                transform: none;
+            }
+        }
+
+        /* Let go: it glides into place and settles flat on the way. */
+        .cdk-drag-preview.cdk-drag-animating {
+            transition: transform 0.36s var(--ops-ios);
+        }
+
+        .cdk-drag-preview.cdk-drag-animating .face {
+            box-shadow: var(--ops-shadow);
+            transform: none;
+            animation: none;
+            transition:
+                transform 0.36s var(--ops-ios),
+                box-shadow 0.36s var(--ops-ios);
+        }
+
+        /* Where it will land: a quiet slot. */
+        .cdk-drag-placeholder .face.ops-glass {
+            border-color: transparent;
+            background: var(--ops-soft);
             box-shadow: none;
+            animation: slot-in 0.2s var(--ops-ios);
 
             * {
                 visibility: hidden;
             }
         }
 
-        /* The other cards glide aside to make room. */
-        .cdk-drop-list-dragging .card:not(.cdk-drag-placeholder) {
-            transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-
-        /* Let go: it glides into place and settles flat. */
-        .cdk-drag-preview.cdk-drag-animating {
-            transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-            animation: settle 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-        }
-
-        @keyframes lift {
-            to {
-                rotate: 2.5deg;
-                scale: 1.04;
-            }
-        }
-
-        @keyframes settle {
+        @keyframes slot-in {
             from {
-                rotate: 2.5deg;
-                scale: 1.04;
+                opacity: 0;
             }
+        }
+
+        /* The other cards, and the slot, glide to make room. */
+        .cdk-drop-list-dragging .card {
+            transition: transform 0.34s var(--ops-ios);
+        }
+
+        /* Snapping would fight the board scrolling under a held card. */
+        .board:has(.cdk-drag-placeholder) {
+            scroll-snap-type: none;
         }
 
         .card-in {
@@ -362,6 +501,8 @@ export interface TeamMove {
 })
 export class TeamBoard {
     protected readonly ticketKey = ticketKey;
+    protected readonly labelText = labelText;
+    protected readonly looks = PRIORITY_LOOKS;
     readonly tickets = input.required<TicketListItem[]>();
     /** True while cards are being taken away, so they animate out. */
     readonly shrinking = input(false);

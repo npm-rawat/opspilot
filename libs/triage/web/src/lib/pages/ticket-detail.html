@@ -49,22 +49,13 @@
         [class.clearing]="analysis() === 'clearing'"
         [class.cleared]="analysis() === 'cleared'"
     >
-        <div aria-label="Conversation">
-            @for (message of messages(); track message.id) { @if (message.doc) {
-            <div class="body">
-                <b>Agent:</b>
-                <ops-rich-editor
-                    [content]="message.doc"
-                    [editable]="false"
-                    label="Reply"
-                />
-            </div>
-            } @else {
+        <div aria-label="Description">
+            @for (message of messages(); track message.id) {
             <p class="body">
-                @if (message.author === 'agent') {<b>Agent: </b>}{{ message.before }}@if
-                (message.mark) {<mark>{{ message.mark }}</mark>}{{ message.after }}
+                {{ message.before }}@if (message.mark) {<mark>{{ message.mark }}</mark>}{{
+                message.after }}
             </p>
-            } }
+            }
         </div>
         <div class="note">
             @if (analysis() === 'running') {
@@ -91,7 +82,7 @@
         (analysis)="analysis.set($event)"
     />
 
-    <ops-draft-panel
+    <ops-ticket-activity
         [ticket]="t"
         (changed)="ticket.set($event)"
         (stale)="ticket.reload()"
